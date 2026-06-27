@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Estación de Monitoreo de Aire | Manual Técnico</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════════ */
+:root{
+  --g:      #266043;
+  --g1:     #1e4f36;
+  --g2:     #2d7350;
+  --g3:     #3d9468;
+  --g4:     #5ab882;
+  --cr:     #ebead4;
+  --cr2:    #dddcc2;
+  --gr:     #919596;
+  --gr2:    #5a5d5e;
+  --bg:     #0b0f0d;
+  --bg2:    #111915;
+  --bg3:    #162118;
+  --panel:  #1a2b1f;
+  --border: rgba(38,96,67,.35);
+  --glow:   0 0 32px rgba(38,96,67,.5);
+  --glow2:  0 0 64px rgba(38,96,67,.3);
+  --txt:    #d8e8d0;
+  --txt2:   #8faa88;
+  --white:  #ffffff;
+  --r:      14px;
+  --r2:     8px;
+  --ease:   cubic-bezier(.16,1,.3,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:15px}
+body{
+  font-family:'Space Grotesk',sans-serif;
+  background:var(--bg);
+  color:var(--txt);
+  line-height:1.7;
+  overflow-x:hidden;
+}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--g);border-radius:3px}
+a{color:var(--g4);text-decoration:none}
+code,.mono{font-family:'JetBrains Mono',monospace}
+
+/* ═══════════════════════════════════════════════
+   CANVAS BACKGROUND
+═══════════════════════════════════════════════ */
+#bgCanvas{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;opacity:.55;
+}
+
+/* ═══════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.85rem 2.5rem;
+  background:rgba(11,15,13,.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  transition:all .3s var(--ease);
+}
+nav.scrolled{background:rgba(11,15,13,.95);box-shadow:0 4px 30px rgba(0,0,0,.4)}
+.nav-logo{
+  display:flex;align-items:center;gap:.65rem;
+  font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;
+  color:var(--cr);letter-spacing:-.5px;
+}
+.nav-logo .logo-dot{
+  width:10px;height:10px;border-radius:50%;
+  background:var(--g4);
+  box-shadow:0 0 12px var(--g4);
+  animation:pulse-dot 2s ease infinite;
+}
+@keyframes pulse-dot{
+  0%,100%{box-shadow:0 0 12px var(--g4),0 0 4px var(--g4)}
+  50%{box-shadow:0 0 24px var(--g4),0 0 8px var(--g4),0 0 40px rgba(90,184,130,.4)}
+}
+.nav-links{display:flex;gap:.25rem;align-items:center}
+.nav-link{
+  font-size:.8rem;font-weight:500;color:var(--txt2);
+  padding:.4rem .85rem;border-radius:50px;
+  border:1px solid transparent;
+  transition:all .25s var(--ease);letter-spacing:.3px;
+}
+.nav-link:hover,.nav-link.active{
+  color:var(--cr);border-color:var(--border);
+  background:rgba(38,96,67,.2);
+}
+.nav-status{
+  display:flex;align-items:center;gap:.5rem;
+  font-family:'JetBrains Mono',monospace;
+  font-size:.7rem;color:var(--g4);
+  background:rgba(38,96,67,.15);
+  border:1px solid var(--border);
+  padding:.35rem .85rem;border-radius:50px;
+}
+.status-ring{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--g4);
+  animation:blink 1.4s ease infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.nav-hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:.4rem}
+.nav-hamburger span{width:22px;height:2px;background:var(--txt2);border-radius:2px;transition:all .3s}
+.nav-mobile{
+  display:none;position:fixed;top:65px;left:0;right:0;
+  background:rgba(11,15,13,.97);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:1.5rem 2rem;flex-direction:column;gap:.5rem;
+  z-index:99;
+}
+.nav-mobile.open{display:flex}
+
+/* ═══════════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════════ */
+.hero{
+  position:relative;z-index:1;
+  min-height:100vh;display:flex;align-items:center;
+  padding:8rem 2.5rem 4rem;
+  overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(38,96,67,.25) 0%,transparent 70%);
+  pointer-events:none;
+}
+.hero-grid{
+  max-width:1280px;margin:0 auto;width:100%;
+  display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:.6rem;
+  background:rgba(38,96,67,.15);border:1px solid var(--border);
+  color:var(--g4);border-radius:50px;
+  padding:.4rem 1.1rem;font-size:.72rem;font-weight:600;
+  letter-spacing:1.2px;text-transform:uppercase;margin-bottom:1.5rem;
+  opacity:0;transform:translateY(20px);
+  animation:fadeUp .7s var(--ease) .2s forwards;
+}
+@keyframes fadeUp{to{opacity:1;transform:none}}
+.hero h1{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(2.8rem,5vw,4.2rem);
+  font-weight:800;line-height:1.05;letter-spacing:-2px;
+  color:var(--cr);
+  opacity:0;transform:translateY(30px);
+  animation:fadeUp .8s var(--ease) .35s forwards;
+}
+.hero h1 .accent{
+  color:var(--g4);
+  text-shadow:0 0 40px rgba(90,184,130,.4);
+}
+.hero-sub{
+  font-size:1rem;color:var(--txt2);max-width:480px;
+  margin:1.25rem 0 2.5rem;line-height:1.8;
+  opacity:0;transform:translateY(20px);
+  animation:fadeUp .7s var(--ease) .5s forwards;
+}
+.hero-cta{
+  display:flex;gap:1rem;flex-wrap:wrap;
+  opacity:0;transform:translateY(20px);
+  animation:fadeUp .7s var(--ease) .65s forwards;
+}
+.btn-primary-custom{
+  display:inline-flex;align-items:center;gap:.5rem;
+  background:var(--g);color:var(--cr);
+  padding:.75rem 1.75rem;border-radius:50px;
+  font-weight:600;font-size:.88rem;
+  border:1px solid var(--g2);
+  transition:all .3s var(--ease);cursor:pointer;
+  position:relative;overflow:hidden;
+}
+.btn-primary-custom::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.1),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.btn-primary-custom:hover{
+  background:var(--g2);box-shadow:var(--glow);
+  transform:translateY(-2px);color:var(--cr);
+}
+.btn-primary-custom:hover::before{opacity:1}
+.btn-ghost{
+  display:inline-flex;align-items:center;gap:.5rem;
+  background:transparent;color:var(--txt2);
+  padding:.75rem 1.75rem;border-radius:50px;
+  font-weight:500;font-size:.88rem;
+  border:1px solid var(--border);
+  transition:all .3s var(--ease);cursor:pointer;
+}
+.btn-ghost:hover{color:var(--cr);border-color:rgba(38,96,67,.6);background:rgba(38,96,67,.1)}
+.hero-metrics{
+  display:flex;gap:2rem;margin-top:3rem;
+  padding-top:2rem;border-top:1px solid var(--border);
+  opacity:0;transform:translateY(20px);
+  animation:fadeUp .7s var(--ease) .8s forwards;
+}
+.metric{display:flex;flex-direction:column;gap:.2rem}
+.metric-num{
+  font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;
+  color:var(--g4);line-height:1;
+  text-shadow:0 0 24px rgba(90,184,130,.3);
+}
+.metric-lbl{font-size:.72rem;color:var(--txt2);text-transform:uppercase;letter-spacing:.8px}
+
+/* Hero right panel */
+.hero-panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:2rem;
+  box-shadow:var(--glow2);
+  opacity:0;transform:translateX(40px);
+  animation:slideIn .9s var(--ease) .4s forwards;
+  position:relative;overflow:hidden;
+}
+@keyframes slideIn{to{opacity:1;transform:none}}
+.hero-panel::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(38,96,67,.08),transparent);
+  pointer-events:none;
+}
+.panel-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:1.5rem;padding-bottom:1rem;
+  border-bottom:1px solid var(--border);
+}
+.panel-title{
+  font-family:'JetBrains Mono',monospace;font-size:.75rem;
+  color:var(--g4);text-transform:uppercase;letter-spacing:.8px;
+}
+.panel-live{
+  display:flex;align-items:center;gap:.4rem;
+  font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--g4);
+}
+.sim-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.6rem 0;border-bottom:1px solid rgba(38,96,67,.1);
+}
+.sim-row:last-of-type{border-bottom:none}
+.sim-label{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--txt2)}
+.sim-val{font-family:'JetBrains Mono',monospace;font-size:.85rem;font-weight:700;color:var(--g4)}
+.sim-bar-wrap{width:100px;height:5px;background:rgba(38,96,67,.2);border-radius:3px;overflow:hidden}
+.sim-bar{height:100%;background:linear-gradient(90deg,var(--g),var(--g4));border-radius:3px;transition:width .8s var(--ease)}
+.sim-status{
+  margin-top:1.25rem;padding:.75rem 1rem;
+  border-radius:var(--r2);
+  font-family:'JetBrains Mono',monospace;font-size:.75rem;font-weight:700;
+  text-align:center;text-transform:uppercase;letter-spacing:.5px;
+  transition:all .5s var(--ease);
+}
+.sim-status.clean{background:rgba(40,200,80,.1);border:1px solid rgba(40,200,80,.3);color:#4de87a}
+.sim-status.warn {background:rgba(255,190,0,.1);border:1px solid rgba(255,190,0,.3);color:#febc2e}
+.sim-status.danger{background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.3);color:#ff6060}
+.sim-status.critical{background:rgba(180,0,255,.1);border:1px solid rgba(180,0,255,.3);color:#d070ff;animation:crit-flash .5s ease infinite}
+@keyframes crit-flash{0%,100%{opacity:1}50%{opacity:.6}}
+
+/* ═══════════════════════════════════════════════
+   SECTION COMMON
+═══════════════════════════════════════════════ */
+section{position:relative;z-index:1;padding:6rem 2.5rem}
+.inner{max-width:1280px;margin:0 auto}
+.sec-eyebrow{
+  display:inline-flex;align-items:center;gap:.5rem;
+  color:var(--g4);font-size:.7rem;font-weight:600;
+  letter-spacing:1.5px;text-transform:uppercase;
+  margin-bottom:.75rem;
+}
+.sec-eyebrow::before{
+  content:'';width:24px;height:2px;background:var(--g4);border-radius:1px;
+}
+.sec-title{
+  font-family:'Syne',sans-serif;font-size:clamp(1.8rem,3vw,2.6rem);
+  font-weight:800;letter-spacing:-1.5px;color:var(--cr);
+  line-height:1.1;margin-bottom:1rem;
+}
+.sec-title span{color:var(--g4)}
+.sec-desc{font-size:.95rem;color:var(--txt2);max-width:580px;line-height:1.8;margin-bottom:3rem}
+.reveal{opacity:0;transform:translateY(32px);transition:all .7s var(--ease)}
+.reveal.visible{opacity:1;transform:none}
+
+/* ═══════════════════════════════════════════════
+   PIN TABLE
+═══════════════════════════════════════════════ */
+.pin-table-wrap{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+  box-shadow:0 8px 40px rgba(0,0,0,.35);
+}
+.pin-table-header{
+  padding:1.25rem 1.5rem;background:rgba(38,96,67,.15);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:.75rem;
+  font-family:'JetBrains Mono',monospace;font-size:.75rem;
+  color:var(--g4);font-weight:600;text-transform:uppercase;letter-spacing:.5px;
+}
+.tbl{width:100%;border-collapse:collapse}
+.tbl thead tr{background:rgba(38,96,67,.12)}
+.tbl thead th{
+  padding:.9rem 1.25rem;font-size:.72rem;font-weight:600;
+  color:var(--txt2);text-transform:uppercase;letter-spacing:.7px;
+  border-bottom:1px solid var(--border);text-align:left;
+}
+.tbl tbody tr{
+  border-bottom:1px solid rgba(38,96,67,.08);
+  transition:background .2s;cursor:default;
+}
+.tbl tbody tr:hover{background:rgba(38,96,67,.1)}
+.tbl tbody td{
+  padding:.75rem 1.25rem;font-size:.85rem;color:var(--txt);
+  vertical-align:middle;
+}
+.tbl tbody tr:last-child{border-bottom:none}
+.pb{
+  display:inline-flex;align-items:center;
+  font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:700;
+  padding:.25em .65em;border-radius:5px;white-space:nowrap;
+  border:1px solid transparent;
+}
+.pb-a{background:rgba(26,106,138,.3);border-color:rgba(26,106,138,.5);color:#7dd6ff}
+.pb-d{background:rgba(122,61,0,.35);border-color:rgba(180,90,0,.4);color:#ffbe6e}
+.pb-5v{background:rgba(180,20,20,.3);border-color:rgba(220,40,40,.4);color:#ff9090}
+.pb-gnd{background:rgba(30,30,30,.6);border-color:#444;color:#bbb}
+.pb-pb{background:rgba(60,40,120,.35);border-color:rgba(90,70,160,.4);color:#c4b0ff}
+
+/* ═══════════════════════════════════════════════
+   SENSOR CARDS
+═══════════════════════════════════════════════ */
+.sensor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,360px));gap:1.5rem;justify-content:center}
+.sc{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r);padding:1.75rem;
+  transition:all .35s var(--ease);
+  position:relative;overflow:hidden;
+}
+.sc::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(38,96,67,.07),transparent);
+  opacity:0;transition:opacity .35s;pointer-events:none;
+}
+.sc:hover{transform:translateY(-4px);box-shadow:var(--glow);border-color:rgba(38,96,67,.6)}
+.sc:hover::after{opacity:1}
+.sc-head{display:flex;align-items:center;gap:.85rem;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.sc-icon{
+  width:46px;height:46px;border-radius:10px;
+  background:linear-gradient(135deg,var(--g),var(--g2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;flex-shrink:0;
+  box-shadow:0 4px 16px rgba(38,96,67,.4);
+}
+.sc-name{font-size:1rem;font-weight:700;color:var(--cr);margin-bottom:.15rem}
+.sc-model{font-family:'JetBrains Mono',monospace;font-size:.67rem;color:var(--txt2)}
+.pin-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.45rem 0;border-bottom:1px dashed rgba(38,96,67,.15);
+  font-size:.83rem;
+}
+.pin-row:last-child{border:none}
+.pname{color:var(--txt2);font-weight:500}
+.tip{
+  display:block;margin-top:1rem;padding:.7rem .9rem;
+  background:rgba(38,96,67,.1);border:1px solid rgba(38,96,67,.2);
+  border-left:3px solid var(--g4);border-radius:var(--r2);
+  font-size:.78rem;color:var(--txt2);
+}
+.tip strong{color:var(--g4)}
+
+/* ═══════════════════════════════════════════════
+   INTERACTIVE SCHEMATIC
+═══════════════════════════════════════════════ */
+#schematic-section{padding:6rem 2.5rem;background:rgba(0,0,0,.3)}
+.schema-outer{
+  max-width:1280px;margin:0 auto;
+}
+.schema-container{
+  position:relative;
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+  box-shadow:0 8px 60px rgba(0,0,0,.5);
+}
+.schema-toolbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.9rem 1.5rem;background:rgba(0,0,0,.3);
+  border-bottom:1px solid var(--border);
+}
+.schema-title{
+  font-family:'JetBrains Mono',monospace;font-size:.72rem;
+  color:var(--g4);text-transform:uppercase;letter-spacing:.5px;
+}
+.schema-actions{display:flex;gap:.5rem}
+.schema-btn{
+  background:rgba(38,96,67,.15);border:1px solid var(--border);
+  color:var(--txt2);font-size:.72rem;padding:.3rem .7rem;
+  border-radius:5px;cursor:pointer;transition:all .2s;
+  font-family:'JetBrains Mono',monospace;
+}
+.schema-btn:hover{background:rgba(38,96,67,.3);color:var(--cr)}
+#schemaSvg{width:100%;display:block;cursor:default;transition:transform .4s var(--ease)}
+.schema-tooltip{
+  position:absolute;background:rgba(11,15,13,.97);
+  border:1px solid var(--border);border-radius:var(--r2);
+  padding:.75rem 1rem;min-width:200px;pointer-events:none;
+  opacity:0;transition:all .25s var(--ease);
+  box-shadow:var(--glow);z-index:50;font-size:.8rem;
+}
+.schema-tooltip.visible{opacity:1}
+.tt-title{font-weight:700;color:var(--cr);margin-bottom:.3rem;font-size:.85rem}
+.tt-row{display:flex;justify-content:space-between;gap:1rem;padding:.15rem 0;border-bottom:1px dashed rgba(38,96,67,.15)}
+.tt-row:last-child{border:none}
+.tt-key{color:var(--txt2);font-size:.75rem}
+.tt-val{font-family:'JetBrains Mono',monospace;color:var(--g4);font-size:.75rem}
+.schema-legend{
+  display:flex;flex-wrap:wrap;gap:1.25rem;
+  padding:1rem 1.5rem;border-top:1px solid var(--border);
+  background:rgba(0,0,0,.2);
+}
+.legend-item{display:flex;align-items:center;gap:.5rem;font-size:.75rem;color:var(--txt2)}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* ═══════════════════════════════════════════════
+   LED VISUALIZER
+═══════════════════════════════════════════════ */
+.led-visualizer{
+  display:flex;justify-content:center;gap:3rem;
+  padding:2rem;background:rgba(0,0,0,.4);
+  border-radius:var(--r);border:1px solid var(--border);
+  margin:2rem 0;
+}
+.led-item{display:flex;flex-direction:column;align-items:center;gap:.75rem}
+.led-bulb{
+  width:48px;height:48px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.15);
+  transition:all .5s var(--ease);
+  position:relative;
+}
+.led-bulb::after{
+  content:'';position:absolute;
+  width:60%;height:25%;top:18%;left:20%;
+  background:rgba(255,255,255,.4);border-radius:50%;
+}
+.led-bulb.off{background:#1a1a1a;box-shadow:none;border-color:#2a2a2a}
+.led-bulb.on-green {background:#28c840;box-shadow:0 0 20px #28c840, 0 0 40px rgba(40,200,64,.5)}
+.led-bulb.on-yellow{background:#febc2e;box-shadow:0 0 20px #febc2e,0 0 40px rgba(254,188,46,.5)}
+.led-bulb.on-red   {background:#ff5f57;box-shadow:0 0 20px #ff5f57,0 0 40px rgba(255,95,87,.5)}
+.led-label{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--txt2);text-align:center}
+.led-pin  {font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--g4)}
+.buzzer-viz{
+  display:flex;flex-direction:column;align-items:center;gap:.75rem;
+}
+.buzzer-ring{
+  width:48px;height:48px;border-radius:50%;
+  background:#1a1a1a;border:2px solid #2a2a2a;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;transition:all .5s;position:relative;
+}
+.buzzer-ring.active{
+  background:rgba(180,100,255,.2);border-color:rgba(180,100,255,.5);
+  box-shadow:0 0 20px rgba(180,100,255,.4);
+  animation:buzz-shake .15s linear infinite;
+}
+@keyframes buzz-shake{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.sound-waves{
+  position:absolute;inset:-8px;border-radius:50%;
+  border:1px solid rgba(180,100,255,.3);opacity:0;
+  animation:none;
+}
+.sound-waves.active{opacity:1;animation:wave-out 1s ease infinite}
+@keyframes wave-out{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.8);opacity:0}}
+
+/* ═══════════════════════════════════════════════
+   FIRMWARE CODE
+═══════════════════════════════════════════════ */
+#firmware-section{background:rgba(0,0,0,.25)}
+.code-env{
+  background:#0d1117;border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+  box-shadow:0 8px 60px rgba(0,0,0,.5);
+}
+.code-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.75rem 1.25rem;background:#161b22;
+  border-bottom:1px solid rgba(48,54,61,.7);
+}
+.code-dots{display:flex;gap:.4rem}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.code-filename{
+  font-family:'JetBrains Mono',monospace;font-size:.72rem;
+  color:#8b949e;display:flex;align-items:center;gap:.5rem;
+}
+.code-actions{display:flex;gap:.5rem}
+.copy-code-btn{
+  background:rgba(38,96,67,.2);border:1px solid var(--border);
+  color:var(--g4);font-family:'JetBrains Mono',monospace;
+  font-size:.7rem;padding:.3rem .75rem;border-radius:5px;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:.4rem;
+}
+.copy-code-btn:hover{background:rgba(38,96,67,.4);border-color:var(--g)}
+.code-tabs{
+  display:flex;background:#161b22;border-bottom:1px solid rgba(48,54,61,.7);
+}
+.code-tab{
+  padding:.5rem 1.25rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;
+  color:#8b949e;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;
+}
+.code-tab.active{color:var(--g4);border-bottom-color:var(--g4);background:rgba(38,96,67,.05)}
+.code-tab:hover:not(.active){color:var(--txt)}
+.code-pane{display:none}
+.code-pane.active{display:block}
+.code-body{
+  overflow-x:auto;padding:1.5rem;max-height:600px;overflow-y:auto;
+}
+pre.code-pre{margin:0;font-family:'JetBrains Mono',monospace;font-size:.8rem;line-height:1.8;color:#e6edf3}
+.kw{color:#ff7b72}.fn{color:#d2a8ff}.cm{color:#8b949e;font-style:italic}
+.str{color:#a5d6ff}.num{color:#79c0ff}.type{color:#ffa657}
+.mac{color:#7ee787}.pun{color:#e6edf3}.hdr{color:#7ee787}
+.line-nums{
+  counter-reset:lines;
+}
+.code-line{
+  display:flex;counter-increment:lines;
+}
+.code-line::before{
+  content:counter(lines);
+  width:2.5rem;text-align:right;padding-right:1rem;
+  color:#484f58;font-size:.72rem;user-select:none;flex-shrink:0;
+}
+.code-line:hover{background:rgba(38,96,67,.07);border-radius:3px}
+.code-line .code-text{flex:1}
+
+/* ═══════════════════════════════════════════════
+   STATES SECTION
+═══════════════════════════════════════════════ */
+.states-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem;margin-bottom:3rem}
+.state-card{
+  border-radius:var(--r);padding:1.75rem 1.5rem;
+  border:1px solid;transition:all .35s var(--ease);cursor:pointer;
+  position:relative;overflow:hidden;
+}
+.state-card::before{
+  content:'';position:absolute;inset:0;opacity:0;
+  transition:opacity .35s;pointer-events:none;
+}
+.state-card:hover{transform:translateY(-4px)}
+.state-card:hover::before{opacity:1}
+.sc-clean{background:rgba(40,200,80,.06);border-color:rgba(40,200,80,.25)}
+.sc-clean::before{background:radial-gradient(circle at top right,rgba(40,200,80,.12),transparent 60%)}
+.sc-clean:hover{box-shadow:0 8px 32px rgba(40,200,80,.2);border-color:rgba(40,200,80,.5)}
+.sc-warn{background:rgba(255,190,0,.06);border-color:rgba(255,190,0,.25)}
+.sc-warn::before{background:radial-gradient(circle at top right,rgba(255,190,0,.12),transparent 60%)}
+.sc-warn:hover{box-shadow:0 8px 32px rgba(255,190,0,.2);border-color:rgba(255,190,0,.5)}
+.sc-danger{background:rgba(220,50,50,.06);border-color:rgba(220,50,50,.25)}
+.sc-danger::before{background:radial-gradient(circle at top right,rgba(220,50,50,.12),transparent 60%)}
+.sc-danger:hover{box-shadow:0 8px 32px rgba(220,50,50,.2);border-color:rgba(220,50,50,.5)}
+.sc-critical{background:rgba(180,0,255,.06);border-color:rgba(180,0,255,.25)}
+.sc-critical::before{background:radial-gradient(circle at top right,rgba(180,0,255,.12),transparent 60%)}
+.sc-critical:hover{box-shadow:0 8px 32px rgba(180,0,255,.2);border-color:rgba(180,0,255,.5)}
+.state-icon-big{font-size:2rem;margin-bottom:.75rem;display:block}
+.state-name{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;margin-bottom:.35rem}
+.sc-clean .state-name{color:#4de87a}
+.sc-warn .state-name{color:#febc2e}
+.sc-danger .state-name{color:#ff6060}
+.sc-critical .state-name{color:#d070ff}
+.state-desc{font-size:.82rem;color:var(--txt2);margin-bottom:1rem;line-height:1.6}
+.state-cond{
+  font-family:'JetBrains Mono',monospace;font-size:.7rem;
+  padding:.4rem .7rem;border-radius:5px;display:inline-block;margin-bottom:.75rem;
+}
+.sc-clean .state-cond{background:rgba(40,200,80,.1);color:#4de87a}
+.sc-warn .state-cond{background:rgba(255,190,0,.1);color:#febc2e}
+.sc-danger .state-cond{background:rgba(220,50,50,.1);color:#ff6060}
+.sc-critical .state-cond{background:rgba(180,0,255,.1);color:#d070ff}
+.state-hw{font-size:.78rem;color:var(--txt2)}
+
+/* ═══════════════════════════════════════════════
+   FORMULA SECTION
+═══════════════════════════════════════════════ */
+.formula-hero{
+  background:linear-gradient(135deg,var(--bg2),var(--bg3));
+  border:1px solid var(--border);border-radius:var(--r);
+  padding:3rem;text-align:center;margin-bottom:2rem;
+  position:relative;overflow:hidden;
+  box-shadow:var(--glow2);
+}
+.formula-hero::before{
+  content:'∑';position:absolute;font-size:12rem;font-weight:900;
+  color:rgba(38,96,67,.05);right:2rem;top:50%;transform:translateY(-50%);
+  font-family:'Syne',sans-serif;pointer-events:none;
+}
+.formula-eq{
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(1rem,2.5vw,1.6rem);font-weight:700;
+  color:var(--g4);margin:1rem 0;
+  text-shadow:0 0 30px rgba(90,184,130,.3);
+  letter-spacing:.5px;
+}
+.formula-label{
+  font-size:.72rem;color:var(--txt2);text-transform:uppercase;
+  letter-spacing:1.2px;
+}
+.vars-grid{
+  display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center;margin-top:1.5rem;
+}
+.var-chip{
+  background:rgba(38,96,67,.12);border:1px solid var(--border);
+  border-radius:var(--r2);padding:.5rem 1rem;font-size:.78rem;color:var(--txt);
+}
+.var-chip span{font-family:'JetBrains Mono',monospace;color:var(--g4);font-weight:700}
+.calc-examples{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.calc-box{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+}
+.calc-head{
+  padding:.85rem 1.25rem;border-bottom:1px solid var(--border);
+  font-family:'JetBrains Mono',monospace;font-size:.73rem;color:var(--g4);
+  background:rgba(38,96,67,.1);
+}
+.calc-body{padding:1.25rem;font-family:'JetBrains Mono',monospace;font-size:.8rem;line-height:2;color:var(--txt2)}
+.calc-result{color:var(--g4);font-weight:700;font-size:1rem}
+
+/* ═══════════════════════════════════════════════
+   JUMPERS
+═══════════════════════════════════════════════ */
+.jumper-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.25rem}
+.jcard{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+  transition:all .3s var(--ease);
+}
+.jcard:hover{box-shadow:var(--glow);transform:translateY(-3px)}
+.jcard-head{
+  padding:1rem 1.25rem;display:flex;align-items:center;gap:.7rem;
+  font-weight:600;font-size:.88rem;border-bottom:1px solid var(--border);
+}
+.jcard-body{padding:1.25rem}
+.jbadge{
+  display:inline-block;font-family:'JetBrains Mono',monospace;
+  font-size:.7rem;font-weight:700;padding:.25em .6em;border-radius:4px;
+  margin:.2rem;border:1px solid;
+}
+.jb-neg{background:rgba(0,0,0,.4);border-color:#333;color:#bbb}
+.jb-pos{background:rgba(120,0,0,.3);border-color:#800;color:#ff9090}
+.jb-link{background:rgba(30,60,120,.35);border-color:rgba(60,100,180,.4);color:#9ab4ff}
+
+/* ═══════════════════════════════════════════════
+   EXPLAINER STEPS
+═══════════════════════════════════════════════ */
+.steps-wrap{display:flex;flex-direction:column;gap:0}
+.step-item{
+  display:grid;grid-template-columns:auto 1fr;gap:0 1.5rem;
+  position:relative;
+}
+.step-item:last-child .step-line{display:none}
+.step-num-col{display:flex;flex-direction:column;align-items:center;padding-top:.2rem}
+.step-circle{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,var(--g),var(--g2));
+  border:2px solid var(--g3);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;font-size:.75rem;font-weight:700;
+  color:var(--cr);flex-shrink:0;
+  box-shadow:0 0 16px rgba(38,96,67,.4);
+}
+.step-line{
+  width:2px;flex:1;background:linear-gradient(to bottom,var(--g),rgba(38,96,67,.1));
+  margin:.5rem 0;min-height:2rem;
+}
+.step-content{padding:0 0 2.5rem}
+.step-title{
+  font-weight:700;color:var(--cr);font-size:.95rem;
+  margin-bottom:.4rem;display:flex;align-items:center;gap:.5rem;
+}
+.step-body{font-size:.85rem;color:var(--txt2);line-height:1.8}
+.step-body code{
+  background:rgba(38,96,67,.15);color:var(--g4);
+  font-family:'JetBrains Mono',monospace;font-size:.78rem;
+  padding:.15em .45em;border-radius:4px;
+}
+
+/* ═══════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════ */
+footer{
+  position:relative;z-index:1;
+  background:var(--bg2);border-top:1px solid var(--border);
+  padding:4rem 2.5rem 2rem;
+}
+.footer-grid{
+  max-width:1280px;margin:0 auto;
+  display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;
+  margin-bottom:3rem;
+}
+.footer-brand{
+  font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;
+  color:var(--cr);display:flex;align-items:center;gap:.6rem;margin-bottom:1rem;
+}
+.footer-desc{font-size:.82rem;color:var(--txt2);line-height:1.8}
+.footer-col h6{
+  font-size:.72rem;text-transform:uppercase;letter-spacing:1px;
+  color:var(--g4);margin-bottom:1rem;font-weight:600;
+}
+.footer-col ul{list-style:none}
+.footer-col li{margin-bottom:.4rem}
+.footer-col a{font-size:.82rem;color:var(--txt2);transition:color .2s}
+.footer-col a:hover{color:var(--cr)}
+.footer-col .mono-val{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--g4)}
+.footer-bottom{
+  max-width:1280px;margin:0 auto;
+  padding-top:1.5rem;border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;
+}
+.footer-copy{font-size:.75rem;color:var(--txt2)}
+
+/* ═══════════════════════════════════════════════
+   BACK TO TOP
+═══════════════════════════════════════════════ */
+#btt{
+  position:fixed;bottom:2rem;right:2rem;z-index:99;
+  width:46px;height:46px;border-radius:50%;
+  background:var(--g);border:1px solid var(--g2);
+  color:var(--cr);font-size:1.1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:var(--glow);
+  opacity:0;pointer-events:none;
+  transition:all .3s var(--ease);
+}
+#btt.visible{opacity:1;pointer-events:all}
+#btt:hover{background:var(--g2);transform:translateY(-3px);box-shadow:0 0 30px rgba(38,96,67,.7)}
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════ */
+@media(max-width:1024px){
+  .hero-grid{grid-template-columns:1fr;gap:3rem}
+  .footer-grid{grid-template-columns:1fr 1fr}
+  .calc-examples{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  nav{padding:.75rem 1.25rem}
+  .nav-links,.nav-status{display:none}
+  .nav-hamburger{display:flex}
+  section{padding:4rem 1.25rem}
+  .hero{padding:7rem 1.25rem 3rem}
+  .hero-metrics{gap:1.25rem}
+  .footer-grid{grid-template-columns:1fr}
+  .led-visualizer{gap:1.5rem}
+  footer{padding:2.5rem 1.25rem 1.5rem}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:duration .01ms!important}
+}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<!-- NAV -->
+<nav id="mainNav">
+  <div class="nav-logo">
+    <div class="logo-dot"></div>
+    AirMonitor
+  </div>
+  <div class="nav-links">
+    <a class="nav-link" href="#contexto">Contexto</a>
+    <a class="nav-link" href="#componentes">Componentes</a>
+    <a class="nav-link" href="#conexiones">Conexiones</a>
+    <a class="nav-link" href="#schematic-section">Esquema</a>
+    <a class="nav-link" href="#firmware-section">Firmware</a>
+    <a class="nav-link" href="#states-section">Estados</a>
+    <a class="nav-link" href="#formula-section">Fórmula</a>
+  </div>
+  <div class="nav-status">
+    <div class="status-ring"></div>
+    Sistema activo
+  </div>
+  <div class="nav-hamburger" id="hamburger" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+<div class="nav-mobile" id="navMobile">
+  <a class="nav-link" href="#contexto" onclick="toggleMenu()">Contexto</a>
+  <a class="nav-link" href="#componentes" onclick="toggleMenu()">Componentes</a>
+  <a class="nav-link" href="#conexiones" onclick="toggleMenu()">Conexiones</a>
+  <a class="nav-link" href="#schematic-section" onclick="toggleMenu()">Esquema</a>
+  <a class="nav-link" href="#firmware-section" onclick="toggleMenu()">Firmware</a>
+  <a class="nav-link" href="#states-section" onclick="toggleMenu()">Estados</a>
+  <a class="nav-link" href="#formula-section" onclick="toggleMenu()">Fórmula</a>
+</div>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-grid">
+    <div class="hero-left">
+      <div class="hero-eyebrow">⬡ Manual Técnico · Arduino · v1.0</div>
+      <h1>Sistema Inteligente de Monitoreo<br><span class="accent">de Calidad del Aire</span></h1>
+      <p class="hero-sub">Sistema automatizado basado en Arduino para detectar humo y polvo en cocinas, alertando al usuario mediante LEDs, buzzer y pantalla LCD cuando la calidad del aire representa un riesgo.</p>
+      <div class="hero-cta">
+        <a href="#schematic-section" class="btn-primary-custom">Ver Esquema Interactivo ↓</a>
+        <a href="#firmware-section" class="btn-ghost">Ver Firmware</a>
+      </div>
+      <div class="hero-metrics">
+        <div class="metric">
+          <span class="metric-num" data-target="8">0</span>
+          <span class="metric-lbl">Pines usados</span>
+        </div>
+        <div class="metric">
+          <span class="metric-num" data-target="4">0</span>
+          <span class="metric-lbl">Módulos</span>
+        </div>
+        <div class="metric">
+          <span class="metric-num" data-target="30">0</span>
+          <span class="metric-lbl">Muestras cal.</span>
+        </div>
+        <div class="metric">
+          <span class="metric-num" data-target="4">0</span>
+          <span class="metric-lbl">Estados alerta</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-panel">
+      <div class="panel-header">
+        <span class="panel-title">// sensor_monitor.ino</span>
+        <div class="panel-live"><div class="status-ring"></div>LIVE SIM</div>
+      </div>
+      <div class="sim-row">
+        <span class="sim-label">gas_raw</span>
+        <div class="sim-bar-wrap"><div class="sim-bar" id="simBarGas" style="width:15%"></div></div>
+        <span class="sim-val" id="simValGas">412</span>
+      </div>
+      <div class="sim-row">
+        <span class="sim-label">gas_%</span>
+        <div class="sim-bar-wrap"><div class="sim-bar" id="simBarGasP" style="width:15%"></div></div>
+        <span class="sim-val" id="simValGasP">18.3%</span>
+      </div>
+      <div class="sim-row">
+        <span class="sim-label">polvo_raw</span>
+        <div class="sim-bar-wrap"><div class="sim-bar" id="simBarDust" style="width:12%"></div></div>
+        <span class="sim-val" id="simValDust">280</span>
+      </div>
+      <div class="sim-row">
+        <span class="sim-label">polvo_%</span>
+        <div class="sim-bar-wrap"><div class="sim-bar" id="simBarDustP" style="width:12%"></div></div>
+        <span class="sim-val" id="simValDustP">14.0%</span>
+      </div>
+      <div class="sim-row">
+        <span class="sim-label">baseGas</span>
+        <span class="sim-val">398</span>
+      </div>
+      <div class="sim-row">
+        <span class="sim-label">basePolvo</span>
+        <span class="sim-val">268</span>
+      </div>
+      <div class="sim-status clean" id="simStatus">▶ AIRE LIMPIO</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTEXTO DEL PROYECTO -->
+<section id="contexto" style="background:rgba(0,0,0,.18)">
+  <div class="inner">
+
+    <div class="sec-eyebrow reveal">Introducción</div>
+
+    <h2 class="sec-title reveal">
+      Problema y <span>Solución</span>
+    </h2>
+
+    <p class="sec-desc reveal">
+      En muchos hogares, especialmente en la cocina, se generan altas concentraciones de
+      humo y partículas de polvo debido a la cocción de alimentos, el uso de estufas,
+      freidoras y otros aparatos. Cuando estas partículas permanecen en espacios cerrados,
+      pueden afectar la calidad del aire y representar un riesgo para la salud de las
+      personas que permanecen en el lugar durante largos periodos.
+    </p>
+
+    <div class="sensor-grid">
+
+      <div class="sc reveal">
+        <div class="sc-head">
+          <div class="sc-icon">⚠️</div>
+          <div>
+            <div class="sc-name">El Problema</div>
+            <div class="sc-model">Contaminación del aire en cocinas</div>
+          </div>
+        </div>
+
+        <p style="color:var(--txt2);line-height:1.8">
+          El humo y el polvo pueden acumularse rápidamente en espacios cerrados,
+          disminuyendo la calidad del aire. Muchas veces las personas no perciben
+          inmediatamente el aumento de contaminantes, lo que puede ocasionar molestias,
+          problemas respiratorios y ambientes poco saludables.
+        </p>
+      </div>
+
+      <div class="sc reveal">
+        <div class="sc-head">
+          <div class="sc-icon">💡</div>
+          <div>
+            <div class="sc-name">La Solución</div>
+            <div class="sc-model">Sistema Automatizado con Arduino</div>
+          </div>
+        </div>
+
+        <p style="color:var(--txt2);line-height:1.8">
+          Se desarrolló un sistema basado en Arduino capaz de monitorear continuamente
+          la calidad del aire mediante sensores de humo y polvo. Cuando los niveles
+          superan los límites establecidos, el sistema activa indicadores luminosos,
+          una alarma sonora y muestra la información en una pantalla LCD para alertar
+          al usuario de forma inmediata.
+        </p>
+      </div>
+
+    </div>
+
+    <div class="formula-hero reveal" style="margin-top:3rem">
+
+      <div class="formula-label">
+        Funcionamiento del Sistema
+      </div>
+
+      <div class="formula-eq">
+        Sensores → Arduino → Evaluación → LEDs + Buzzer + LCD
+      </div>
+
+      <div class="vars-grid">
+
+        <div class="var-chip">
+          🟢 <span>LED Verde</span><br>
+          Aire limpio
+        </div>
+
+        <div class="var-chip">
+          🟠 <span>LED Naranja</span><br>
+          Presencia de humo
+        </div>
+
+        <div class="var-chip">
+          🔴 <span>LED Rojo</span><br>
+          Peligro
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</section>
+
+<!-- SECTION 1: COMPONENTES -->
+<section id="componentes">
+  <div class="inner">
+    <div class="sec-eyebrow reveal">Sección 01</div>
+    <h2 class="sec-title reveal">Pines del <span>Arduino</span></h2>
+    <p class="sec-desc reveal">Conexiones directas desde la placa Arduino hacia cada módulo del sistema de monitoreo.</p>
+    <div class="pin-table-wrap reveal">
+      <div class="pin-table-header">
+        <span>⬡</span>
+        Tabla de Asignación de Pines — Arduino UNO / Nano
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead><tr>
+            <th>Origen (Arduino)</th>
+            <th>Destino / Función</th>
+            <th>Protoboard</th>
+            <th>Descripción</th>
+          </tr></thead>
+          <tbody>
+            <tr><td><span class="pb pb-5v">5V</span></td><td>Línea Positiva (+)</td><td>—</td><td>Alimentación principal</td></tr>
+            <tr><td><span class="pb pb-gnd">GND</span></td><td>Línea Negativa (−)</td><td>—</td><td>Tierra común</td></tr>
+            <tr><td><span class="pb pb-a">A0</span></td><td>Señal Sensor Gas MQ-2</td><td><span class="pb pb-pb">J13</span></td><td>Lectura analógica de gas</td></tr>
+            <tr><td><span class="pb pb-a">A1</span></td><td>Señal Sensor Polvo GP2Y10</td><td><span class="pb pb-pb">E3</span></td><td>Lectura analógica de polvo</td></tr>
+            <tr><td><span class="pb pb-d">D2</span></td><td>Control LED IR Polvo</td><td><span class="pb pb-pb">E4</span></td><td>Pulso 280µs para sensor</td></tr>
+            <tr><td><span class="pb pb-d">D3</span></td><td>LED Verde</td><td><span class="pb pb-pb">G20</span></td><td>Estado: Aire Limpio</td></tr>
+            <tr><td><span class="pb pb-d">D4</span></td><td>LED Amarillo</td><td><span class="pb pb-pb">G23</span></td><td>Estado: Alerta Media</td></tr>
+            <tr><td><span class="pb pb-d">D5</span></td><td>LED Rojo</td><td><span class="pb pb-pb">G26</span></td><td>Estado: Peligro</td></tr>
+            <tr><td><span class="pb pb-d">D8</span></td><td>Buzzer Zumbador</td><td><span class="pb pb-pb">I17</span></td><td>Alertas acústicas PWM</td></tr>
+            <tr><td><span class="pb pb-a">A4</span></td><td>SDA — LCD I²C</td><td>—</td><td>Bus de datos I²C</td></tr>
+            <tr><td><span class="pb pb-a">A5</span></td><td>SCL — LCD I²C</td><td>—</td><td>Reloj del bus I²C</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 2: CONEXIONES -->
+<section id="conexiones" style="background:rgba(0,0,0,.2)">
+  <div class="inner">
+    <div class="sec-eyebrow reveal">Sección 02</div>
+    <h2 class="sec-title reveal">Sensores y <span>Actuadores</span></h2>
+    <p class="sec-desc reveal">Especificaciones de conexión y protocolo para cada módulo del sistema.</p>
+    <div class="sensor-grid">
+
+      <div class="sc reveal">
+        <div class="sc-head">
+          <div class="sc-icon">💨</div>
+          <div>
+            <div class="sc-name">Sensor de Gas</div>
+            <div class="sc-model">MQ-2 — Humo / Gas combustible</div>
+          </div>
+        </div>
+        <div class="pin-row"><span class="pname">VCC</span><span class="pb pb-5v">F10 → 5V</span></div>
+        <div class="pin-row"><span class="pname">GND</span><span class="pb pb-gnd">F11 → GND</span></div>
+        <div class="pin-row"><span class="pname">DO (Digital)</span><span class="pb pb-pb">F12</span></div>
+        <div class="pin-row"><span class="pname">AO (Analógico)</span><span class="pb pb-a">F13 → A0</span></div>
+        <span class="tip">Solo se usa <strong>AO</strong> para lectura de concentración en unidades analógicas (0–1023).</span>
+      </div>
+
+      <div class="sc reveal" style="transition-delay:.1s">
+        <div class="sc-head">
+          <div class="sc-icon">🌫</div>
+          <div>
+            <div class="sc-name">Sensor de Polvo</div>
+            <div class="sc-model">Sharp GP2Y1010AU0F — 6 cables</div>
+          </div>
+        </div>
+        <div class="pin-row"><span class="pname">Cable Rojo</span><span class="pb pb-a">A1</span></div>
+        <div class="pin-row"><span class="pname">Cable Negro</span><span class="pb pb-gnd">A2 / GND</span></div>
+        <div class="pin-row"><span class="pname">Cable Amarillo</span><span class="pb pb-a">A3</span></div>
+        <div class="pin-row"><span class="pname">Cable Blanco</span><span class="pb pb-a">A4</span></div>
+        <div class="pin-row"><span class="pname">Cable Verde</span><span class="pb pb-a">A5</span></div>
+        <div class="pin-row"><span class="pname">Cable Azul</span><span class="pb pb-a">A6</span></div>
+        <span class="tip">El pulso IR de <strong>280 µs</strong> en D2 debe preceder cada lectura. Ciclo total: 10 ms.</span>
+      </div>
+
+      <div class="sc reveal" style="transition-delay:.2s">
+        <div class="sc-head">
+          <div class="sc-icon">🖥</div>
+          <div>
+            <div class="sc-name">LCD I²C 16×2</div>
+            <div class="sc-model">Módulo con adaptador PCF8574 — 0x27</div>
+          </div>
+        </div>
+        <div class="pin-row"><span class="pname">GND</span><span class="pb pb-gnd">Línea (−)</span></div>
+        <div class="pin-row"><span class="pname">VCC</span><span class="pb pb-5v">Línea (+)</span></div>
+        <div class="pin-row"><span class="pname">SDA (Datos)</span><span class="pb pb-a">A4 Arduino</span></div>
+        <div class="pin-row"><span class="pname">SCL (Reloj)</span><span class="pb pb-a">A5 Arduino</span></div>
+        <span class="tip">Dirección I²C por defecto <strong>0x27</strong>. Usar I2C Scanner si el LCD no responde.</span>
+      </div>
+
+      <div class="sc reveal" style="transition-delay:.3s">
+        <div class="sc-head">
+          <div class="sc-icon">🔊</div>
+          <div>
+            <div class="sc-name">Buzzer Pasivo</div>
+            <div class="sc-model">Zumbador — Control PWM por tone()</div>
+          </div>
+        </div>
+        <div class="pin-row"><span class="pname">Terminal (+)</span><span class="pb pb-d">F17 → D8</span></div>
+        <div class="pin-row"><span class="pname">Terminal (−)</span><span class="pb pb-gnd">F18 → GND</span></div>
+        <div class="pin-row"><span class="pname">Frecuencia Peligro</span><span class="pb pb-d">1200 Hz</span></div>
+        <div class="pin-row"><span class="pname">Frecuencia Crítico</span><span class="pb pb-5v">2000 Hz</span></div>
+        <span class="tip">Buzzer <strong>pasivo</strong> (requiere PWM). No usar buzzer activo: ignora la frecuencia.</span>
+      </div>
+
+      <div class="sc reveal" style="transition-delay:.4s">
+        <div class="sc-head">
+          <div class="sc-icon">💡</div>
+          <div>
+            <div class="sc-name">LEDs Indicadores</div>
+            <div class="sc-model">3× LED con resistencia limitadora</div>
+          </div>
+        </div>
+        <div class="pin-row"><span class="pname">LED Verde — Ánodo</span><span class="pb pb-pb">D20 → D3</span></div>
+        <div class="pin-row"><span class="pname">LED Verde — Cátodo</span><span class="pb pb-gnd">D21</span></div>
+        <div class="pin-row"><span class="pname">LED Amarillo — Ánodo</span><span class="pb pb-pb">D23 → D4</span></div>
+        <div class="pin-row"><span class="pname">LED Amarillo — Cátodo</span><span class="pb pb-gnd">D24</span></div>
+        <div class="pin-row"><span class="pname">LED Rojo — Ánodo</span><span class="pb pb-pb">D26 → D5</span></div>
+        <div class="pin-row"><span class="pname">LED Rojo — Cátodo</span><span class="pb pb-gnd">D27</span></div>
+        <span class="tip">Resistencias de protección: <strong>F20→E20</strong>, <strong>F23→E23</strong>, <strong>F26→E26</strong>.</span>
+      </div>
+
+      <div class="sc reveal" style="transition-delay:.5s">
+        <div class="sc-head">
+          <div class="sc-icon">🔌</div>
+          <div>
+            <div class="sc-name">Jumpers Auxiliares</div>
+            <div class="sc-model">Puentes de interconexión en protoboard</div>
+          </div>
+        </div>
+        <div class="pin-row"><span class="pname">GND: E2, E5, E6</span><span class="pb pb-gnd">Polvo filtros</span></div>
+        <div class="pin-row"><span class="pname">GND: E21, E24, E27</span><span class="pb pb-gnd">Cátodos LED</span></div>
+        <div class="pin-row"><span class="pname">GND: J11, I18</span><span class="pb pb-gnd">Gas / Buzzer</span></div>
+        <div class="pin-row"><span class="pname">5V: J10</span><span class="pb pb-5v">Módulo Gas</span></div>
+        <div class="pin-row"><span class="pname">Enlace: E1 ↔ I1</span><span class="pb pb-pb">Interconexión</span></div>
+        <span class="tip"><strong>Importante:</strong> En protoboards largas, unir ambas mitades de las líneas de alimentación.</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3: INTERACTIVE SCHEMATIC -->
+<section id="schematic-section">
+  <div class="schema-outer">
+    <div class="sec-eyebrow reveal">Sección 03</div>
+    <h2 class="sec-title reveal">Esquema <span>Interactivo</span></h2>
+    <p class="sec-desc reveal">Pasa el cursor sobre cada bloque para ver sus detalles técnicos. Haz clic para resaltar las conexiones de ese módulo.</p>
+
+    <!-- LED & BUZZER VISUALIZER -->
+    <div class="led-visualizer reveal" id="ledViz">
+      <div class="led-item">
+        <div class="led-bulb off" id="ledGreen"></div>
+        <div class="led-label">LED Verde</div>
+        <div class="led-pin">D3 · G20</div>
+      </div>
+      <div class="led-item">
+        <div class="led-bulb off" id="ledYellow"></div>
+        <div class="led-label">LED Amarillo</div>
+        <div class="led-pin">D4 · G23</div>
+      </div>
+      <div class="led-item">
+        <div class="led-bulb off" id="ledRed"></div>
+        <div class="led-label">LED Rojo</div>
+        <div class="led-pin">D5 · G26</div>
+      </div>
+      <div class="led-item">
+        <div class="buzzer-viz">
+          <div class="buzzer-ring" id="buzzerViz">
+            <div class="sound-waves" id="soundWave"></div>
+            🔊
+          </div>
+          <div class="led-label">Buzzer</div>
+          <div class="led-pin">D8 · PWM</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="schema-container reveal">
+      <div class="schema-toolbar">
+        <span class="schema-title">⬡ Diagrama de Bloques — Estación AirMonitor v1.0</span>
+        <div class="schema-actions">
+          <button class="schema-btn" onclick="resetSchematic()">⟳ Reset</button>
+          <button class="schema-btn" onclick="animateAll()">▶ Animar todo</button>
+        </div>
+      </div>
+
+      <div style="position:relative;overflow:hidden">
+        <svg id="schemaSvg" viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gA" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#1e4f36"/>
+              <stop offset="100%" style="stop-color:#266043"/>
+            </linearGradient>
+            <linearGradient id="gS" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#0f2a4a"/>
+              <stop offset="100%" style="stop-color:#1a3a6a"/>
+            </linearGradient>
+            <linearGradient id="gO" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#3d2000"/>
+              <stop offset="100%" style="stop-color:#5a3000"/>
+            </linearGradient>
+            <linearGradient id="gP" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#2a0050"/>
+              <stop offset="100%" style="stop-color:#400070"/>
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="glow2">
+              <feGaussianBlur stdDeviation="6" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <marker id="arrowG" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#3d9468"/>
+            </marker>
+            <marker id="arrowB" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#7dd6ff"/>
+            </marker>
+            <marker id="arrowY" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#febc2e"/>
+            </marker>
+            <marker id="arrowR" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#ff5f57"/>
+            </marker>
+            <marker id="arrowP" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#c4b0ff"/>
+            </marker>
+          </defs>
+
+          <!-- BACKGROUND GRID -->
+          <rect width="900" height="520" fill="#0d1512" rx="0"/>
+          <defs>
+            <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+              <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(38,96,67,.08)" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="900" height="520" fill="url(#grid)"/>
+
+          <!-- POWER RAIL -->
+          <rect x="30" y="490" width="840" height="16" rx="4" fill="rgba(180,0,0,.2)" stroke="rgba(180,0,0,.4)" stroke-width="1"/>
+          <text x="45" y="502" fill="#ff9090" font-size="8" font-family="JetBrains Mono,monospace" font-weight="700">5V ─────────────────────────────────────────────────────────────────────────</text>
+          <rect x="30" y="472" width="840" height="14" rx="4" fill="rgba(0,0,0,.3)" stroke="#333" stroke-width="1"/>
+          <text x="45" y="483" fill="#888" font-size="8" font-family="JetBrains Mono,monospace" font-weight="700">GND ────────────────────────────────────────────────────────────────────────</text>
+
+          <!-- ═══ ARDUINO ═══ -->
+          <g id="block-arduino" class="schema-block" style="cursor:pointer" data-module="arduino">
+            <rect x="355" y="155" width="200" height="250" rx="12" fill="url(#gA)" stroke="#3d9468" stroke-width="1.5" filter="url(#glow)"/>
+            <text x="455" y="178" text-anchor="middle" fill="#ebead4" font-size="12" font-weight="800" font-family="Syne,sans-serif" letter-spacing="-0.5">ARDUINO</text>
+            <text x="455" y="195" text-anchor="middle" fill="#7ec9a0" font-size="9" font-family="JetBrains Mono,monospace">UNO / Nano</text>
+            <line x1="355" y1="203" x2="555" y2="203" stroke="rgba(90,184,130,.2)" stroke-width="1"/>
+
+            <!-- Left pins -->
+            <circle cx="365" cy="228" r="4" fill="#7dd6ff" opacity=".8"/>
+            <text x="378" y="232" fill="#7dd6ff" font-size="8.5" font-family="JetBrains Mono,monospace">A0</text>
+            <circle cx="365" cy="253" r="4" fill="#7dd6ff" opacity=".8"/>
+            <text x="378" y="257" fill="#7dd6ff" font-size="8.5" font-family="JetBrains Mono,monospace">A1</text>
+            <circle cx="365" cy="278" r="4" fill="#ffbe6e" opacity=".8"/>
+            <text x="378" y="282" fill="#ffbe6e" font-size="8.5" font-family="JetBrains Mono,monospace">D2</text>
+            <circle cx="365" cy="303" r="4" fill="#7dd6ff" opacity=".8"/>
+            <text x="378" y="307" fill="#7dd6ff" font-size="8.5" font-family="JetBrains Mono,monospace">A4 SDA</text>
+            <circle cx="365" cy="328" r="4" fill="#7dd6ff" opacity=".8"/>
+            <text x="378" y="332" fill="#7dd6ff" font-size="8.5" font-family="JetBrains Mono,monospace">A5 SCL</text>
+            <circle cx="365" cy="353" r="4" fill="#ff9090" opacity=".8"/>
+            <text x="378" y="357" fill="#ff9090" font-size="8.5" font-family="JetBrains Mono,monospace">5V</text>
+
+            <!-- Right pins -->
+            <circle cx="545" cy="228" r="4" fill="#4de87a" opacity=".8"/>
+            <text x="490" y="232" fill="#4de87a" font-size="8.5" font-family="JetBrains Mono,monospace" text-anchor="end">D3</text>
+            <circle cx="545" cy="253" r="4" fill="#febc2e" opacity=".8"/>
+            <text x="490" y="257" fill="#febc2e" font-size="8.5" font-family="JetBrains Mono,monospace" text-anchor="end">D4</text>
+            <circle cx="545" cy="278" r="4" fill="#ff6060" opacity=".8"/>
+            <text x="490" y="282" fill="#ff6060" font-size="8.5" font-family="JetBrains Mono,monospace" text-anchor="end">D5</text>
+            <circle cx="545" cy="303" r="4" fill="#c4b0ff" opacity=".8"/>
+            <text x="490" y="307" fill="#c4b0ff" font-size="8.5" font-family="JetBrains Mono,monospace" text-anchor="end">D8</text>
+            <circle cx="545" cy="328" r="4" fill="#888" opacity=".8"/>
+            <text x="490" y="332" fill="#888" font-size="8.5" font-family="JetBrains Mono,monospace" text-anchor="end">GND</text>
+
+            <text x="455" y="395" text-anchor="middle" fill="rgba(90,184,130,.35)" font-size="7.5" font-family="JetBrains Mono,monospace">9600bps · I²C · PWM</text>
+          </g>
+
+          <!-- ═══ SENSOR MQ-2 ═══ -->
+          <g id="block-mq2" class="schema-block" style="cursor:pointer" data-module="mq2">
+            <rect x="30" y="60" width="165" height="100" rx="10" fill="url(#gS)" stroke="#2a5a9a" stroke-width="1.5"/>
+            <text x="112" y="83" text-anchor="middle" fill="#cde8ff" font-size="11" font-weight="700" font-family="Syne,sans-serif">MQ-2</text>
+            <text x="112" y="99" text-anchor="middle" fill="#7ab4dd" font-size="8.5" font-family="Space Grotesk,sans-serif">Sensor de Gas / Humo</text>
+            <text x="45" y="120" fill="#7ab4dd" font-size="8" font-family="JetBrains Mono,monospace">VCC:F10 · GND:F11</text>
+            <text x="45" y="136" fill="#7dd6ff" font-size="8" font-family="JetBrains Mono,monospace">AO:F13 → A0</text>
+            <circle cx="195" cy="110" r="5" fill="#7dd6ff"/>
+          </g>
+
+          <!-- ═══ SENSOR POLVO ═══ -->
+          <g id="block-dust" class="schema-block" style="cursor:pointer" data-module="dust">
+            <rect x="30" y="195" width="165" height="110" rx="10" fill="url(#gS)" stroke="#2a5a9a" stroke-width="1.5"/>
+            <text x="112" y="218" text-anchor="middle" fill="#cde8ff" font-size="11" font-weight="700" font-family="Syne,sans-serif">GP2Y10</text>
+            <text x="112" y="234" text-anchor="middle" fill="#7ab4dd" font-size="8.5" font-family="Space Grotesk,sans-serif">Sensor de Polvo IR</text>
+            <text x="45" y="254" fill="#7dd6ff" font-size="8" font-family="JetBrains Mono,monospace">AO → A1 (6 cables)</text>
+            <text x="45" y="269" fill="#ffbe6e" font-size="8" font-family="JetBrains Mono,monospace">LED IR ← D2 (280µs)</text>
+            <text x="45" y="284" fill="#7ab4dd" font-size="8" font-family="JetBrains Mono,monospace">Ciclo: 10ms completo</text>
+            <circle cx="195" cy="243" r="5" fill="#7dd6ff"/>
+            <circle cx="195" cy="268" r="5" fill="#ffbe6e"/>
+          </g>
+
+          <!-- ═══ LCD I2C ═══ -->
+          <g id="block-lcd" class="schema-block" style="cursor:pointer" data-module="lcd">
+            <rect x="30" y="340" width="165" height="90" rx="10" fill="url(#gS)" stroke="#2a5a9a" stroke-width="1.5"/>
+            <text x="112" y="363" text-anchor="middle" fill="#cde8ff" font-size="11" font-weight="700" font-family="Syne,sans-serif">LCD I²C</text>
+            <text x="112" y="379" text-anchor="middle" fill="#7ab4dd" font-size="8.5" font-family="Space Grotesk,sans-serif">16×2 · Dirección 0x27</text>
+            <text x="45" y="400" fill="#7dd6ff" font-size="8" font-family="JetBrains Mono,monospace">SDA→A4 · SCL→A5</text>
+            <circle cx="195" cy="385" r="5" fill="#7dd6ff"/>
+          </g>
+
+          <!-- ═══ LEDS ═══ -->
+          <g id="block-leds" class="schema-block" style="cursor:pointer" data-module="leds">
+            <rect x="700" y="60" width="170" height="130" rx="10" fill="url(#gO)" stroke="#a07000" stroke-width="1.5"/>
+            <text x="785" y="83" text-anchor="middle" fill="#ffd9a0" font-size="11" font-weight="700" font-family="Syne,sans-serif">LEDs</text>
+            <text x="785" y="99" text-anchor="middle" fill="#c9a070" font-size="8.5" font-family="Space Grotesk,sans-serif">Indicadores de Estado</text>
+            <circle cx="716" cy="120" r="7" fill="#28c840" filter="url(#glow)" opacity=".9"/>
+            <text x="730" y="124" fill="#ffd9a0" font-size="8.5" font-family="JetBrains Mono,monospace">Verde → D3 (G20)</text>
+            <circle cx="716" cy="142" r="7" fill="#febc2e" filter="url(#glow)" opacity=".9"/>
+            <text x="730" y="146" fill="#ffd9a0" font-size="8.5" font-family="JetBrains Mono,monospace">Amarillo→D4 (G23)</text>
+            <circle cx="716" cy="164" r="7" fill="#ff5f57" filter="url(#glow)" opacity=".9"/>
+            <text x="730" y="168" fill="#ffd9a0" font-size="8.5" font-family="JetBrains Mono,monospace">Rojo  → D5 (G26)</text>
+            <circle cx="700" cy="120" r="5" fill="#4de87a"/>
+            <circle cx="700" cy="142" r="5" fill="#febc2e"/>
+            <circle cx="700" cy="164" r="5" fill="#ff6060"/>
+          </g>
+
+          <!-- ═══ BUZZER ═══ -->
+          <g id="block-buzzer" class="schema-block" style="cursor:pointer" data-module="buzzer">
+            <rect x="700" y="225" width="170" height="90" rx="10" fill="url(#gO)" stroke="#a07000" stroke-width="1.5"/>
+            <text x="785" y="248" text-anchor="middle" fill="#ffd9a0" font-size="11" font-weight="700" font-family="Syne,sans-serif">BUZZER</text>
+            <text x="785" y="264" text-anchor="middle" fill="#c9a070" font-size="8.5" font-family="Space Grotesk,sans-serif">Pasivo · PWM · tone()</text>
+            <text x="712" y="285" fill="#ffbe6e" font-size="8" font-family="JetBrains Mono,monospace">+ → D8(I17)</text>
+            <text x="712" y="299" fill="#888" font-size="8" font-family="JetBrains Mono,monospace">− → GND(I18)</text>
+            <circle cx="700" cy="270" r="5" fill="#c4b0ff"/>
+          </g>
+
+          <!-- ═══ SERIAL ═══ -->
+          <g id="block-serial" class="schema-block" style="cursor:pointer" data-module="serial">
+            <rect x="700" y="350" width="170" height="80" rx="10" fill="url(#gP)" stroke="#8050c0" stroke-width="1.5"/>
+            <text x="785" y="373" text-anchor="middle" fill="#e8c4ff" font-size="11" font-weight="700" font-family="Syne,sans-serif">SERIAL MONITOR</text>
+            <text x="785" y="390" text-anchor="middle" fill="#c4a0e0" font-size="8.5" font-family="Space Grotesk,sans-serif">9600 bps · USB</text>
+            <text x="785" y="410" text-anchor="middle" fill="#c4a0e0" font-size="8" font-family="JetBrains Mono,monospace">Gas% · Polvo% · Dif</text>
+          </g>
+
+          <!-- ═══ WIRES ═══ -->
+          <!-- MQ2 → Arduino A0 -->
+          <path id="wire-mq2-a0" d="M 195 110 Q 280 110 355 228" fill="none" stroke="#7dd6ff" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowB)" opacity=".8"/>
+
+          <!-- Dust → Arduino A1 -->
+          <path id="wire-dust-a1" d="M 195 243 Q 275 243 355 253" fill="none" stroke="#7dd6ff" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowB)" opacity=".8"/>
+
+          <!-- D2 → Dust LED IR -->
+          <path id="wire-d2-dust" d="M 355 278 Q 280 278 195 268" fill="none" stroke="#ffbe6e" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowY)" opacity=".8"/>
+
+          <!-- LCD → Arduino I2C -->
+          <path id="wire-lcd-i2c" d="M 195 385 Q 275 385 355 315" fill="none" stroke="#7dd6ff" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowB)" opacity=".8"/>
+
+          <!-- Arduino D3 → LED Verde -->
+          <path id="wire-d3-led" d="M 545 228 Q 622 228 700 120" fill="none" stroke="#4de87a" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowG)" opacity=".8"/>
+
+          <!-- Arduino D4 → LED Amarillo -->
+          <path id="wire-d4-led" d="M 545 253 Q 622 253 700 142" fill="none" stroke="#febc2e" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowY)" opacity=".8"/>
+
+          <!-- Arduino D5 → LED Rojo -->
+          <path id="wire-d5-led" d="M 545 278 Q 620 278 700 164" fill="none" stroke="#ff6060" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowR)" opacity=".8"/>
+
+          <!-- Arduino D8 → Buzzer -->
+          <path id="wire-d8-buz" d="M 545 303 Q 622 303 700 270" fill="none" stroke="#c4b0ff" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrowP)" opacity=".8"/>
+
+          <!-- Arduino → Power Rails -->
+          <line id="wire-5v" x1="455" y1="405" x2="455" y2="490" stroke="#ff9090" stroke-width="1.5" stroke-dasharray="4,3" opacity=".6"/>
+          <line id="wire-gnd" x1="475" y1="405" x2="475" y2="472" stroke="#666" stroke-width="1.5" stroke-dasharray="4,3" opacity=".6"/>
+
+          <!-- Serial (conceptual) -->
+          <path id="wire-serial" d="M 545 328 Q 640 328 700 390" fill="none" stroke="#c4b0ff" stroke-width="1.5" stroke-dasharray="4,3" opacity=".5"/>
+        </svg>
+
+        <!-- Tooltip -->
+        <div class="schema-tooltip" id="schemaTooltip">
+          <div class="tt-title" id="ttTitle">—</div>
+          <div id="ttRows"></div>
+        </div>
+      </div>
+
+      <div class="schema-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#7dd6ff"></div>Bus analógico (A0–A5)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#4de87a"></div>LED Verde (D3)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#febc2e"></div>LED Amarillo (D4)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff6060"></div>LED Rojo (D5)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#c4b0ff"></div>PWM / Serial (D8)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ffbe6e"></div>Control IR (D2)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff9090"></div>Línea 5V</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#666"></div>GND</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4: FIRMWARE -->
+<section id="firmware-section" style="background:rgba(0,0,0,.3)">
+  <div class="inner">
+    <div class="sec-eyebrow reveal">Sección 04</div>
+    <h2 class="sec-title reveal">Firmware <span>C++</span></h2>
+    <p class="sec-desc reveal">Código completo con calibración dinámica, lectura de sensores, lógica de umbrales y control de actuadores.</p>
+
+    <div class="code-env reveal">
+      <div class="code-bar">
+        <div class="code-dots"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
+        <div class="code-filename">📄 estacion_aire.ino — Arduino IDE · C++</div>
+        <div class="code-actions">
+          <button class="copy-code-btn" onclick="copyFirmware()" id="copyFwBtn">📋 Copiar código</button>
+        </div>
+      </div>
+      <div class="code-tabs">
+        <div class="code-tab active" onclick="switchTab(this,'tab-full')">Código Completo</div>
+        <div class="code-tab" onclick="switchTab(this,'tab-setup')">setup()</div>
+        <div class="code-tab" onclick="switchTab(this,'tab-loop')">loop()</div>
+        <div class="code-tab" onclick="switchTab(this,'tab-dust')">leerPolvo()</div>
+      </div>
+      <div class="code-body">
+
+        <div class="code-pane active" id="tab-full">
+          <pre class="code-pre line-nums" id="firmwareCode"><div class="code-line"><span class="code-text"><span class="hdr">#include</span> <span class="str">&lt;Wire.h&gt;</span></span></div>
+<div class="code-line"><span class="code-text"><span class="hdr">#include</span> <span class="str">&lt;LiquidCrystal_I2C.h&gt;</span></span></div>
+<div class="code-line"><span class="code-text"></span></div>
+<div class="code-line"><span class="code-text"><span class="type">LiquidCrystal_I2C</span> <span class="fn">lcd</span>(<span class="num">0x27</span>, <span class="num">16</span>, <span class="num">2</span>);</span></div>
+<div class="code-line"><span class="code-text"></span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">mq2Pin</span>   = <span class="type">A0</span>;</span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">dustPin</span>  = <span class="type">A1</span>;</span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">ledPower</span> = <span class="num">2</span>;</span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">ledVerde</span>    = <span class="num">3</span>;</span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">ledAmarillo</span> = <span class="num">4</span>;</span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">ledRojo</span>     = <span class="num">5</span>;</span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">buzzer</span>      = <span class="num">8</span>;</span></div>
+<div class="code-line"><span class="code-text"></span></div>
+<div class="code-line"><span class="code-text"><span class="kw">int</span> baseGas   = <span class="num">0</span>;</span></div>
+<div class="code-line"><span class="code-text"><span class="kw">int</span> basePolvo = <span class="num">0</span>;</span></div>
+<div class="code-line"><span class="code-text"></span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">DIF_MAX_GAS</span>   = <span class="num">120</span>; <span class="cm">// Incremento analógico máx. del gas</span></span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">DIF_MAX_POLVO</span> = <span class="num">150</span>; <span class="cm">// Incremento analógico máx. del polvo</span></span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">UMBRAL_BAJO</span>   = <span class="num">30</span>;  <span class="cm">// %  — Estado Normal</span></span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">UMBRAL_MEDIO</span>  = <span class="num">60</span>;  <span class="cm">// %  — Alerta Media</span></span></div>
+<div class="code-line"><span class="code-text"><span class="kw">const int</span> <span class="mac">UMBRAL_ALTO</span>   = <span class="num">100</span>; <span class="cm">// %  — Peligro / Crítico</span></span></div>
+<div class="code-line"><span class="code-text"></span></div>
+<div class="code-line"><span class="code-text"><span class="cm">// ─── SETUP ─────────────────────────────────────────────</span></span></div>
+<div class="code-line"><span class="code-text"><span class="kw">void</span> <span class="fn">setup</span>() {</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">Serial</span>.<span class="fn">begin</span>(<span class="num">9600</span>);</span></div>
+<div class="code-line"><span class="code-text">  lcd.<span class="fn">init</span>();  lcd.<span class="fn">backlight</span>();</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">pinMode</span>(ledPower,    <span class="mac">OUTPUT</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">pinMode</span>(buzzer,      <span class="mac">OUTPUT</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">pinMode</span>(ledVerde,    <span class="mac">OUTPUT</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">pinMode</span>(ledAmarillo, <span class="mac">OUTPUT</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">pinMode</span>(ledRojo,     <span class="mac">OUTPUT</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">digitalWrite</span>(ledPower, <span class="mac">HIGH</span>);</span></div>
+<div class="code-line"><span class="code-text">  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>, <span class="num">0</span>);  lcd.<span class="fn">print</span>(<span class="str">"Calibrando..."</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">long</span> sumGas = <span class="num">0</span>, sumPolvo = <span class="num">0</span>;</span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; <span class="num">30</span>; i++) {</span></div>
+<div class="code-line"><span class="code-text">    sumGas += <span class="fn">analogRead</span>(mq2Pin);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">digitalWrite</span>(ledPower, <span class="mac">LOW</span>);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">delayMicroseconds</span>(<span class="num">280</span>);  <span class="cm">// Ventana IR del GP2Y10</span></span></div>
+<div class="code-line"><span class="code-text">    sumPolvo += <span class="fn">analogRead</span>(dustPin);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">digitalWrite</span>(ledPower, <span class="mac">HIGH</span>);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">delay</span>(<span class="num">200</span>);</span></div>
+<div class="code-line"><span class="code-text">  }</span></div>
+<div class="code-line"><span class="code-text">  baseGas   = sumGas   / <span class="num">30</span>;</span></div>
+<div class="code-line"><span class="code-text">  basePolvo = sumPolvo / <span class="num">30</span>;</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">delay</span>(<span class="num">6000</span>);</span></div>
+<div class="code-line"><span class="code-text">}</span></div>
+<div class="code-line"><span class="code-text"></span></div>
+<div class="code-line"><span class="code-text"><span class="cm">// ─── LECTURA POLVO (protocolo Sharp GP2Y10) ─────────────</span></span></div>
+<div class="code-line"><span class="code-text"><span class="kw">int</span> <span class="fn">leerPolvo</span>() {</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">digitalWrite</span>(ledPower, <span class="mac">LOW</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">delayMicroseconds</span>(<span class="num">280</span>);       <span class="cm">// Máxima reflexión IR</span></span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">int</span> valor = <span class="fn">analogRead</span>(dustPin);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">delayMicroseconds</span>(<span class="num">40</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">digitalWrite</span>(ledPower, <span class="mac">HIGH</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">delayMicroseconds</span>(<span class="num">9680</span>);      <span class="cm">// Estabilización cámara</span></span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">return</span> valor;</span></div>
+<div class="code-line"><span class="code-text">}</span></div>
+<div class="code-line"><span class="code-text"></span></div>
+<div class="code-line"><span class="code-text"><span class="cm">// ─── LOOP PRINCIPAL ──────────────────────────────────────</span></span></div>
+<div class="code-line"><span class="code-text"><span class="kw">void</span> <span class="fn">loop</span>() {</span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">int</span> gas   = <span class="fn">analogRead</span>(mq2Pin);</span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">int</span> polvo = <span class="fn">leerPolvo</span>();</span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">int</span> difGasReal   = <span class="fn">max</span>(<span class="num">0</span>, gas   - baseGas);</span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">int</span> difPolvoReal = <span class="fn">max</span>(<span class="num">0</span>, polvo - basePolvo);</span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">float</span> gasPercent   = (difGasReal   * <span class="num">100.0</span>) / <span class="mac">DIF_MAX_GAS</span>;</span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">float</span> polvoPercent = (difPolvoReal * <span class="num">100.0</span>) / <span class="mac">DIF_MAX_POLVO</span>;</span></div>
+<div class="code-line"><span class="code-text">  lcd.<span class="fn">clear</span>();</span></div>
+<div class="code-line"><span class="code-text">  lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">0</span>);</span></div>
+<div class="code-line"><span class="code-text">  lcd.<span class="fn">print</span>(<span class="str">"G:"</span>); lcd.<span class="fn">print</span>((<span class="kw">int</span>)gasPercent);</span></div>
+<div class="code-line"><span class="code-text">  lcd.<span class="fn">print</span>(<span class="str">"% P:"</span>); lcd.<span class="fn">print</span>((<span class="kw">int</span>)polvoPercent); lcd.<span class="fn">print</span>(<span class="str">"%"</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">digitalWrite</span>(ledVerde,    <span class="mac">LOW</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">digitalWrite</span>(ledAmarillo, <span class="mac">LOW</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">digitalWrite</span>(ledRojo,     <span class="mac">LOW</span>);</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">noTone</span>(buzzer);</span></div>
+<div class="code-line"><span class="code-text">  <span class="kw">if</span> (gasPercent &lt; <span class="mac">UMBRAL_BAJO</span> &amp;&amp; polvoPercent &lt; <span class="mac">UMBRAL_BAJO</span>) {</span></div>
+<div class="code-line"><span class="code-text">    lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">1</span>); lcd.<span class="fn">print</span>(<span class="str">"Aire limpio"</span>);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">digitalWrite</span>(ledVerde, <span class="mac">HIGH</span>);</span></div>
+<div class="code-line"><span class="code-text">  } <span class="kw">else if</span> (gasPercent &lt; <span class="mac">UMBRAL_MEDIO</span> &amp;&amp; polvoPercent &lt; <span class="mac">UMBRAL_MEDIO</span>) {</span></div>
+<div class="code-line"><span class="code-text">    lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">1</span>); lcd.<span class="fn">print</span>(<span class="str">"Alerta media"</span>);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">digitalWrite</span>(ledAmarillo, <span class="mac">HIGH</span>);</span></div>
+<div class="code-line"><span class="code-text">  } <span class="kw">else if</span> (gasPercent &lt;= <span class="mac">UMBRAL_ALTO</span> &amp;&amp; polvoPercent &lt;= <span class="mac">UMBRAL_ALTO</span>) {</span></div>
+<div class="code-line"><span class="code-text">    lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">1</span>); lcd.<span class="fn">print</span>(<span class="str">"PELIGRO"</span>);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">digitalWrite</span>(ledRojo, <span class="mac">HIGH</span>);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">tone</span>(buzzer, <span class="num">1200</span>);</span></div>
+<div class="code-line"><span class="code-text">  } <span class="kw">else</span> {</span></div>
+<div class="code-line"><span class="code-text">    lcd.<span class="fn">setCursor</span>(<span class="num">0</span>,<span class="num">1</span>); lcd.<span class="fn">print</span>(<span class="str">"CRITICO /EVACUAR"</span>);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">digitalWrite</span>(ledVerde,    <span class="mac">HIGH</span>);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">digitalWrite</span>(ledAmarillo, <span class="mac">HIGH</span>);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">digitalWrite</span>(ledRojo,     <span class="mac">HIGH</span>);</span></div>
+<div class="code-line"><span class="code-text">    <span class="fn">tone</span>(buzzer, <span class="num">2000</span>);</span></div>
+<div class="code-line"><span class="code-text">  }</span></div>
+<div class="code-line"><span class="code-text">  <span class="fn">delay</span>(<span class="num">1000</span>);</span></div>
+<div class="code-line"><span class="code-text">}</span></div></pre>
+        </div>
+
+        <div class="code-pane" id="tab-setup">
+          <pre class="code-pre" style="color:#8b949e;padding:2rem">/* Selecciona la pestaña "Código Completo" y localiza la función setup() — 
+   líneas 24–46. Esta función:
+   
+   1. Inicia Serial a 9600 bps y el LCD I²C
+   2. Configura los pines D2, D3, D4, D5, D8 como OUTPUT
+   3. Ejecuta 30 iteraciones de muestreo (≈6s) para obtener la base
+   4. Calcula baseGas y basePolvo como promedio de las 30 muestras
+   5. Muestra los valores en el LCD durante 6 segundos */</pre>
+        </div>
+
+        <div class="code-pane" id="tab-loop">
+          <pre class="code-pre" style="color:#8b949e;padding:2rem">/* Loop principal — se ejecuta continuamente cada 1000ms:
+
+   1. Lee analogRead(A0) para gas
+   2. Llama a leerPolvo() para el sensor GP2Y10
+   3. Calcula difGasReal = max(0, gas - baseGas)
+   4. Calcula difPolvoReal = max(0, polvo - basePolvo)
+   5. Convierte a porcentaje dividiendo entre DIF_MAX
+   6. Actualiza el LCD con G:xx% P:xx%
+   7. Evalúa los 4 estados y activa actuadores correspondientes
+   8. Espera delay(1000) antes del siguiente ciclo */</pre>
+        </div>
+
+        <div class="code-pane" id="tab-dust">
+          <pre class="code-pre" style="color:#8b949e;padding:2rem">/* Protocolo Sharp GP2Y1010AU0F (leerPolvo):
+
+   Timing crítico según datasheet:
+   ┌─────────────────────────────────────────────┐
+   │  D2 LOW  ──280µs──  analogRead  ──40µs── │
+   │  D2 HIGH  ──────────── 9680µs ──────────  │
+   │  Ciclo total: 10ms (frecuencia: 100 Hz) │
+   └─────────────────────────────────────────────┘
+
+   El LED IR interno se activa durante el LOW.
+   Se mide el voltaje de la luz reflejada en las partículas.
+   Mayor voltaje = mayor densidad de partículas. */</pre>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5: EXPLAINER -->
+<section id="explain-section">
+  <div class="inner">
+    <div class="sec-eyebrow reveal">Sección 05</div>
+    <h2 class="sec-title reveal">Explicación del <span>Código</span></h2>
+    <p class="sec-desc reveal">Descripción paso a paso de cada bloque del firmware.</p>
+    <div class="steps-wrap">
+      <div class="step-item reveal">
+        <div class="step-num-col"><div class="step-circle">6.1</div><div class="step-line"></div></div>
+        <div class="step-content">
+          <div class="step-title">📦 Librerías y Objetos</div>
+          <div class="step-body">Se incluyen <code>&lt;Wire.h&gt;</code> para I²C y <code>&lt;LiquidCrystal_I2C.h&gt;</code> para la pantalla. La declaración <code>LiquidCrystal_I2C lcd(0x27, 16, 2)</code> inicializa la pantalla en la dirección <code>0x27</code> con una matriz de 16 columnas × 2 filas.</div>
+        </div>
+      </div>
+      <div class="step-item reveal" style="transition-delay:.1s">
+        <div class="step-num-col"><div class="step-circle">6.2</div><div class="step-line"></div></div>
+        <div class="step-content">
+          <div class="step-title">⚙️ Bloque Paramétrico de Umbrales</div>
+          <div class="step-body"><code>DIF_MAX_GAS = 120</code> y <code>DIF_MAX_POLVO = 150</code> definen el rango analógico máximo esperado sobre la base. Las constantes <code>UMBRAL_BAJO (30)</code>, <code>UMBRAL_MEDIO (60)</code>, <code>UMBRAL_ALTO (100)</code> son porcentajes que controlan el comportamiento de las alertas.</div>
+        </div>
+      </div>
+      <div class="step-item reveal" style="transition-delay:.15s">
+        <div class="step-num-col"><div class="step-circle">6.3</div><div class="step-line"></div></div>
+        <div class="step-content">
+          <div class="step-title">🔬 Calibración en setup()</div>
+          <div class="step-body">El sistema realiza <strong>30 muestras en ~6 segundos</strong>. Para el gas lee directamente <code>analogRead(A0)</code>. Para el polvo genera el pulso IR de <code>280 µs</code>. Al terminar calcula <code>baseGas = sumGas / 30</code> y <code>basePolvo = sumPolvo / 30</code> como referencia del ambiente limpio.</div>
+        </div>
+      </div>
+      <div class="step-item reveal" style="transition-delay:.2s">
+        <div class="step-num-col"><div class="step-circle">6.4</div><div class="step-line"></div></div>
+        <div class="step-content">
+          <div class="step-title">⏱ Protocolo leerPolvo() — Sharp GP2Y10</div>
+          <div class="step-body">Replica el timing exacto del datasheet: <code>D2 = LOW</code> → esperar <code>280 µs</code> → <code>analogRead(A1)</code> → esperar <code>40 µs</code> → <code>D2 = HIGH</code> → esperar <code>9680 µs</code>. El ciclo completo dura exactamente 10 ms (100 Hz).</div>
+        </div>
+      </div>
+      <div class="step-item reveal" style="transition-delay:.25s">
+        <div class="step-num-col"><div class="step-circle">6.5</div><div class="step-line"></div></div>
+        <div class="step-content">
+          <div class="step-title">📊 Lógica de Proporciones</div>
+          <div class="step-body">Se calcula <code>difGasReal = max(0, gas - baseGas)</code> para evitar valores negativos. Luego <code>gasPercent = (difGasReal * 100.0) / DIF_MAX_GAS</code>. El Serial Monitor imprime el estado completo con base, actual, diferencia y porcentaje en cada ciclo.</div>
+        </div>
+      </div>
+      <div class="step-item reveal" style="transition-delay:.3s">
+        <div class="step-num-col"><div class="step-circle">6.6</div><div class="step-line"></div></div>
+        <div class="step-content">
+          <div class="step-title">🚦 Control de Actuadores</div>
+          <div class="step-body">Los actuadores se apagan (<code>LOW</code> + <code>noTone()</code>) al inicio de cada ciclo. Luego los condicionales activan el estado correcto: <strong>Verde</strong> si ambos &lt;30%, <strong>Amarillo</strong> si &lt;60%, <strong>Rojo + 1200Hz</strong> si ≤100%, o <strong>todos + 2000Hz</strong> si alguno supera el 100%.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 6: ESTADOS -->
+<section id="states-section" style="background:rgba(0,0,0,.25)">
+  <div class="inner">
+    <div class="sec-eyebrow reveal">Sección 06</div>
+    <h2 class="sec-title reveal">Estados de <span>Alerta</span></h2>
+    <p class="sec-desc reveal">Haz clic en cada estado para simular el comportamiento visual del hardware en tiempo real.</p>
+    <div class="states-grid">
+      <div class="state-card sc-clean reveal" onclick="simulateState('clean')">
+        <span class="state-icon-big">🟢</span>
+        <div class="state-name">Aire Limpio</div>
+        <div class="state-desc">Condiciones normales. Ambos sensores por debajo del umbral bajo.</div>
+        <div class="state-cond">Gas &lt; 30% · Polvo &lt; 30%</div>
+        <div class="state-hw">LED Verde ON · Sin sonido</div>
+      </div>
+      <div class="state-card sc-warn reveal" style="transition-delay:.1s" onclick="simulateState('warn')">
+        <span class="state-icon-big">🟡</span>
+        <div class="state-name">Alerta Media</div>
+        <div class="state-desc">Niveles en aumento. Vigilar el ambiente y ventilar si es posible.</div>
+        <div class="state-cond">Gas &lt; 60% · Polvo &lt; 60%</div>
+        <div class="state-hw">LED Amarillo ON · Sin sonido</div>
+      </div>
+      <div class="state-card sc-danger reveal" style="transition-delay:.2s" onclick="simulateState('danger')">
+        <span class="state-icon-big">🔴</span>
+        <div class="state-name">Peligro</div>
+        <div class="state-desc">Contaminación elevada. Activar ventilación o evacuación parcial.</div>
+        <div class="state-cond">Gas ≤ 100% · Polvo ≤ 100%</div>
+        <div class="state-hw">LED Rojo ON · Buzzer 1200 Hz</div>
+      </div>
+      <div class="state-card sc-critical reveal" style="transition-delay:.3s" onclick="simulateState('critical')">
+        <span class="state-icon-big">⛔</span>
+        <div class="state-name">Crítico</div>
+        <div class="state-desc">¡EVACUAR INMEDIATAMENTE! Todos los indicadores activos.</div>
+        <div class="state-cond">Gas &gt; 100% o Polvo &gt; 100%</div>
+        <div class="state-hw">Todos LEDs ON · Buzzer 2000 Hz</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:1rem;font-size:.8rem;color:var(--txt2)">
+      ↑ Haz clic en cualquier tarjeta para simular ese estado en los LEDs de arriba
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 7: FORMULA -->
+<section id="formula-section">
+  <div class="inner">
+    <div class="sec-eyebrow reveal">Sección 07</div>
+    <h2 class="sec-title reveal">Fórmula de <span>Calibración</span></h2>
+    <p class="sec-desc reveal">Lógica matemática de la conversión de unidades analógicas crudas a porcentaje relativo de contaminación.</p>
+
+    <div class="formula-hero reveal">
+      <div class="formula-label">Porcentaje de Contaminación — Fórmula Central</div>
+      <div class="formula-eq">Porcentaje = ( ValorActual − ValorBase ) × 100 ÷ DIF_MAX</div>
+      <div class="vars-grid">
+        <div class="var-chip"><span>ValorActual</span> = analogRead() actual (0–1023)</div>
+        <div class="var-chip"><span>ValorBase</span> = promedio de 30 muestras en setup()</div>
+        <div class="var-chip"><span>DIF_MAX_GAS</span> = 120 unidades analógicas</div>
+        <div class="var-chip"><span>DIF_MAX_POLVO</span> = 150 unidades analógicas</div>
+        <div class="var-chip"><span>max(0, ...)</span> evita porcentajes negativos</div>
+      </div>
+    </div>
+
+    <div class="calc-examples reveal">
+      <div class="calc-box">
+        <div class="calc-head">💨 Ejemplo — Sensor MQ-2 (Gas)</div>
+        <div class="calc-body">
+          baseGas      = 412  <span style="color:var(--txt2)">(calibración)</span><br>
+          gas_actual   = 487  <span style="color:var(--txt2)">(lectura loop)</span><br>
+          DIF_MAX_GAS  = 120<br>
+          <br>
+          difReal      = 487 − 412 = <span style="color:#febc2e">75</span><br>
+          gasPercent   = (75 × 100) ÷ 120<br>
+          gasPercent   = <span class="calc-result">62.5%</span>  → Alerta Media
+        </div>
+      </div>
+      <div class="calc-box">
+        <div class="calc-head">🌫 Ejemplo — Sensor GP2Y10 (Polvo)</div>
+        <div class="calc-body">
+          basePolvo    = 280  <span style="color:var(--txt2)">(calibración)</span><br>
+          polvo_actual = 435  <span style="color:var(--txt2)">(lectura loop)</span><br>
+          DIF_MAX_POLVO= 150<br>
+          <br>
+          difReal      = 435 − 280 = <span style="color:#ff6060">155</span><br>
+          polvoPercent = (155 × 100) ÷ 150<br>
+          polvoPercent = <span class="calc-result" style="color:#ff6060">103.3%</span> → CRÍTICO
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand"><div class="logo-dot"></div>AirMonitor</div>
+      <p class="footer-desc">Sistema de monitoreo de calidad del aire basado en Arduino con sensores MQ-2 y GP2Y10. Calibración dinámica por diferencia, alertas multicanal y despliegue LCD I²C.</p>
+    </div>
+    <div class="footer-col">
+      <h6>Secciones</h6>
+      <ul>
+        <li><a href="#componentes">Componentes</a></li>
+        <li><a href="#conexiones">Conexiones</a></li>
+        <li><a href="#schematic-section">Esquema</a></li>
+        <li><a href="#firmware-section">Firmware</a></li>
+        <li><a href="#states-section">Estados</a></li>
+        <li><a href="#formula-section">Fórmula</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h6>Parámetros</h6>
+      <ul>
+        <li><span class="mono-val">DIF_MAX_GAS: 120</span></li>
+        <li><span class="mono-val">DIF_MAX_POLVO: 150</span></li>
+        <li><span class="mono-val">UMBRAL_BAJO: 30%</span></li>
+        <li><span class="mono-val">UMBRAL_MEDIO: 60%</span></li>
+        <li><span class="mono-val">UMBRAL_ALTO: 100%</span></li>
+        <li><span class="mono-val">Serial: 9600 bps</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span class="footer-copy">Manual Técnico · Estación de Monitoreo de Calidad del Aire · Arduino</span>
+  </div>
+</footer>
+
+<button id="btt" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+/* ════════════════════════════════════════════════
+   CANVAS BACKGROUND PARTICLES
+════════════════════════════════════════════════ */
+(function(){
+  const c=document.getElementById('bgCanvas');
+  const ctx=c.getContext('2d');
+  let W,H,particles=[];
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight}
+  resize();window.addEventListener('resize',resize);
+  function Particle(){
+    this.x=Math.random()*W;this.y=Math.random()*H;
+    this.vx=(Math.random()-.5)*.3;this.vy=(Math.random()-.5)*.3;
+    this.r=Math.random()*1.5+.5;this.a=Math.random()*.4+.1;
+  }
+  for(let i=0;i<80;i++)particles.push(new Particle());
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(let i=0;i<particles.length;i++){
+      let p=particles[i];
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(90,184,130,${p.a})`;ctx.fill();
+      for(let j=i+1;j<particles.length;j++){
+        let q=particles[j];
+        let dx=p.x-q.x,dy=p.y-q.y,dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<130){
+          ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+          ctx.strokeStyle=`rgba(38,96,67,${.12*(1-dist/130)})`;
+          ctx.lineWidth=.8;ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ════════════════════════════════════════════════
+   HERO SIMULATOR
+════════════════════════════════════════════════ */
+const baseG=398,baseD=268,MAXG=120,MAXD=150;
+const states=[
+  {gP:14,dP:10,st:'clean',lbl:'▶ AIRE LIMPIO'},
+  {gP:45,dP:38,st:'warn',lbl:'⚠ ALERTA MEDIA'},
+  {gP:82,dP:75,st:'danger',lbl:'⛔ PELIGRO'},
+  {gP:118,dP:130,st:'critical',lbl:'🚨 CRÍTICO / EVACUAR'},
+];
+let stateIdx=0;
+function updateSim(){
+  const s=states[stateIdx];
+  const gRaw=Math.round(baseG+s.gP/100*MAXG+Math.random()*5-2.5);
+  const dRaw=Math.round(baseD+s.dP/100*MAXD+Math.random()*5-2.5);
+  const gP=Math.max(0,(gRaw-baseG)*100/MAXG).toFixed(1);
+  const dP=Math.max(0,(dRaw-baseD)*100/MAXD).toFixed(1);
+  document.getElementById('simValGas').textContent=gRaw;
+  document.getElementById('simValGasP').textContent=gP+'%';
+  document.getElementById('simValDust').textContent=dRaw;
+  document.getElementById('simValDustP').textContent=dP+'%';
+  document.getElementById('simBarGas').style.width=Math.min(gP,100)+'%';
+  document.getElementById('simBarGasP').style.width=Math.min(gP,100)+'%';
+  document.getElementById('simBarDust').style.width=Math.min(dP,100)+'%';
+  document.getElementById('simBarDustP').style.width=Math.min(dP,100)+'%';
+  const el=document.getElementById('simStatus');
+  el.className='sim-status '+s.st;
+  el.textContent=s.lbl;
+  stateIdx=(stateIdx+1)%states.length;
+}
+setInterval(updateSim,2500);
+
+/* ════════════════════════════════════════════════
+   COUNTER ANIMATION
+════════════════════════════════════════════════ */
+function animateCounter(el){
+  const target=parseInt(el.dataset.target);
+  let cur=0;const step=Math.ceil(target/30);
+  const t=setInterval(()=>{
+    cur=Math.min(cur+step,target);
+    el.textContent=cur;
+    if(cur>=target)clearInterval(t);
+  },40);
+}
+const counters=document.querySelectorAll('.metric-num');
+const counterObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){animateCounter(e.target);counterObs.unobserve(e.target);}});
+},{threshold:.5});
+counters.forEach(c=>counterObs.observe(c));
+
+/* ════════════════════════════════════════════════
+   SCROLL REVEAL
+════════════════════════════════════════════════ */
+const revObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');}});
+},{threshold:.08,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>revObs.observe(el));
+
+/* ════════════════════════════════════════════════
+   ACTIVE NAV
+════════════════════════════════════════════════ */
+const nav=document.getElementById('mainNav');
+const navLinks=document.querySelectorAll('.nav-link');
+const sections=document.querySelectorAll('section[id]');
+window.addEventListener('scroll',()=>{
+  nav.classList.toggle('scrolled',window.scrollY>60);
+  document.getElementById('btt').classList.toggle('visible',window.scrollY>400);
+  let cur='';
+  sections.forEach(s=>{if(window.scrollY>=s.offsetTop-120)cur=s.id});
+  navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+cur));
+});
+
+/* ════════════════════════════════════════════════
+   MOBILE MENU
+════════════════════════════════════════════════ */
+function toggleMenu(){document.getElementById('navMobile').classList.toggle('open')}
+
+/* ════════════════════════════════════════════════
+   INTERACTIVE SCHEMATIC
+════════════════════════════════════════════════ */
+const moduleData={
+  arduino:{title:'Arduino UNO / Nano',rows:[
+    {k:'Microcontrolador',v:'ATmega328P'},
+    {k:'Pines analógicos',v:'A0, A1, A4, A5'},
+    {k:'Pines digitales',v:'D2, D3, D4, D5, D8'},
+    {k:'ADC resolución',v:'10-bit (0–1023)'},
+    {k:'Serial',v:'9600 bps'},
+    {k:'I²C bus',v:'A4=SDA · A5=SCL'},
+    {k:'PWM',v:'D8 → tone() buzzer'},
+  ]},
+  mq2:{title:'Sensor MQ-2',rows:[
+    {k:'Tipo',v:'Semiconductor SnO₂'},
+    {k:'Gases detectados',v:'Gas LP, CO, Humo'},
+    {k:'Pin analógico',v:'AO → A0 (F13)'},
+    {k:'Alimentación',v:'5V en F10'},
+    {k:'GND',v:'F11'},
+    {k:'Calibración base',v:'baseGas = Σ30 / 30'},
+    {k:'DIF_MAX_GAS',v:'120 unidades ADC'},
+  ]},
+  dust:{title:'Sensor Sharp GP2Y10',rows:[
+    {k:'Principio',v:'Reflexión IR óptica'},
+    {k:'Pin analógico',v:'AO → A1 (E3)'},
+    {k:'Control LED IR',v:'D2 (E4) — 280 µs'},
+    {k:'Ciclo completo',v:'10 ms (100 Hz)'},
+    {k:'Cables',v:'6 (A1–A6)'},
+    {k:'DIF_MAX_POLVO',v:'150 unidades ADC'},
+    {k:'Timing crítico',v:'280µs + 40µs + 9680µs'},
+  ]},
+  lcd:{title:'LCD I²C 16×2',rows:[
+    {k:'Protocolo',v:'I²C (PCF8574)'},
+    {k:'Dirección',v:'0x27 (por defecto)'},
+    {k:'SDA',v:'A4 Arduino'},
+    {k:'SCL',v:'A5 Arduino'},
+    {k:'Alimentación',v:'5V / GND'},
+    {k:'Display',v:'G:xx%  P:xx%'},
+    {k:'Fila 2',v:'Estado de alerta'},
+  ]},
+  leds:{title:'LEDs Indicadores',rows:[
+    {k:'Verde (D3)',v:'G20 — Aire limpio <30%'},
+    {k:'Amarillo (D4)',v:'G23 — Alerta <60%'},
+    {k:'Rojo (D5)',v:'G26 — Peligro ≤100%'},
+    {k:'R protección Verde',v:'F20 → E20'},
+    {k:'R protección Amarillo',v:'F23 → E23'},
+    {k:'R protección Rojo',v:'F26 → E26'},
+    {k:'Ánodo/Cátodo',v:'D20/D21 · D23/D24 · D26/D27'},
+  ]},
+  buzzer:{title:'Buzzer Pasivo',rows:[
+    {k:'Tipo',v:'Pasivo (requiere PWM)'},
+    {k:'Pin control',v:'D8 → I17'},
+    {k:'GND',v:'I18'},
+    {k:'Frecuencia Peligro',v:'1200 Hz'},
+    {k:'Frecuencia Crítico',v:'2000 Hz'},
+    {k:'Función Arduino',v:'tone() / noTone()'},
+    {k:'Estado normal',v:'noTone() — silencio'},
+  ]},
+  serial:{title:'Serial Monitor',rows:[
+    {k:'Velocidad',v:'9600 bps'},
+    {k:'Puerto',v:'USB → PC'},
+    {k:'Datos transmitidos',v:'Gas%, Polvo%, Dif, Base'},
+    {k:'Formato',v:'≡ MÉTRICAS ≡'},
+    {k:'Frecuencia',v:'Cada 1000ms (loop)'},
+    {k:'Calibración',v:'30 puntos → barra .....'},
+    {k:'Uso',v:'Debug y monitoreo remoto'},
+  ]},
+};
+
+const svg=document.getElementById('schemaSvg');
+const tooltip=document.getElementById('schemaTooltip');
+const ttTitle=document.getElementById('ttTitle');
+const ttRows=document.getElementById('ttRows');
+let activeBlock=null;
+
+function highlightWires(mod,on){
+  const wireMap={
+    mq2:['wire-mq2-a0'],
+    dust:['wire-dust-a1','wire-d2-dust'],
+    lcd:['wire-lcd-i2c'],
+    leds:['wire-d3-led','wire-d4-led','wire-d5-led'],
+    buzzer:['wire-d8-buz'],
+    serial:['wire-serial'],
+    arduino:['wire-mq2-a0','wire-dust-a1','wire-d2-dust','wire-lcd-i2c','wire-d3-led','wire-d4-led','wire-d5-led','wire-d8-buz','wire-5v','wire-gnd'],
+  };
+  const ids=wireMap[mod]||[];
+  document.querySelectorAll('[id^="wire-"]').forEach(w=>{
+    w.style.opacity=on?'0.2':'0.8';
+    w.style.strokeWidth='2';
+  });
+  if(on){
+    ids.forEach(id=>{
+      const w=document.getElementById(id);
+      if(w){w.style.opacity='1';w.style.strokeWidth='3';}
+    });
+  }
+}
+
+document.querySelectorAll('.schema-block').forEach(block=>{
+  block.addEventListener('mouseenter',function(e){
+    const mod=this.dataset.module;
+    const data=moduleData[mod];
+    if(!data)return;
+    ttTitle.textContent=data.title;
+    ttRows.innerHTML=data.rows.map(r=>`<div class="tt-row"><span class="tt-key">${r.k}</span><span class="tt-val">${r.v}</span></div>`).join('');
+    tooltip.classList.add('visible');
+    highlightWires(mod,true);
+  });
+  block.addEventListener('mousemove',function(e){
+    const rect=svg.getBoundingClientRect();
+    const schRect=document.querySelector('.schema-container').getBoundingClientRect();
+    let tx=e.clientX-schRect.left+16;
+    let ty=e.clientY-schRect.top+16;
+    if(tx+220>schRect.width)tx=e.clientX-schRect.left-230;
+    if(ty+280>schRect.height)ty=e.clientY-schRect.top-290;
+    tooltip.style.left=tx+'px';tooltip.style.top=ty+'px';
+  });
+  block.addEventListener('mouseleave',function(){
+    if(!activeBlock){
+      tooltip.classList.remove('visible');
+      highlightWires('',false);
+    }
+  });
+  block.addEventListener('click',function(){
+    const mod=this.dataset.module;
+    if(activeBlock===mod){
+      activeBlock=null;tooltip.classList.remove('visible');highlightWires('',false);
+      document.querySelectorAll('.schema-block rect').forEach(r=>r.style.filter='');
+    } else {
+      activeBlock=mod;
+      highlightWires(mod,true);
+      document.querySelectorAll('.schema-block rect').forEach(r=>r.style.filter='');
+      this.querySelector('rect').style.filter='url(#glow2)';
+    }
+  });
+});
+
+function resetSchematic(){
+  activeBlock=null;
+  tooltip.classList.remove('visible');
+  highlightWires('',false);
+  document.querySelectorAll('.schema-block rect').forEach(r=>r.style.filter='');
+  document.querySelectorAll('[id^="wire-"]').forEach(w=>{
+    w.style.opacity='0.8';w.style.strokeWidth='2';
+  });
+}
+
+function animateAll(){
+  const mods=['mq2','dust','lcd','arduino','leds','buzzer','serial'];
+  let i=0;
+  function next(){
+    if(i>0){
+      const prev=document.querySelector(`[data-module="${mods[i-1]}"] rect`);
+      if(prev)prev.style.filter='';
+      highlightWires('',false);
+      tooltip.classList.remove('visible');
+    }
+    if(i>=mods.length){resetSchematic();return;}
+    const mod=mods[i];
+    const block=document.querySelector(`[data-module="${mod}"]`);
+    if(block){
+      block.querySelector('rect').style.filter='url(#glow2)';
+      const data=moduleData[mod];
+      ttTitle.textContent=data.title;
+      ttRows.innerHTML=data.rows.slice(0,4).map(r=>`<div class="tt-row"><span class="tt-key">${r.k}</span><span class="tt-val">${r.v}</span></div>`).join('');
+      const schRect=document.querySelector('.schema-container').getBoundingClientRect();
+      tooltip.style.left='50%';tooltip.style.top='40%';
+      tooltip.style.transform='translateX(-50%)';
+      tooltip.classList.add('visible');
+      highlightWires(mod,true);
+    }
+    i++;setTimeout(next,1400);
+  }
+  next();
+}
+
+/* ════════════════════════════════════════════════
+   LED SIMULATOR (State Cards)
+════════════════════════════════════════════════ */
+function simulateState(state){
+  const g=document.getElementById('ledGreen');
+  const y=document.getElementById('ledYellow');
+  const r=document.getElementById('ledRed');
+  const bz=document.getElementById('buzzerViz');
+  const sw=document.getElementById('soundWave');
+  g.className='led-bulb off';y.className='led-bulb off';r.className='led-bulb off';
+  bz.classList.remove('active');sw.classList.remove('active');
+  const lv=document.getElementById('ledViz');
+  lv.style.background='';
+  if(state==='clean'){
+    g.className='led-bulb on-green';
+    lv.style.background='rgba(40,200,80,.05)';
+    scrollToLed();
+  } else if(state==='warn'){
+    y.className='led-bulb on-yellow';
+    lv.style.background='rgba(255,190,0,.05)';
+    scrollToLed();
+  } else if(state==='danger'){
+    r.className='led-bulb on-red';
+    bz.classList.add('active');sw.classList.add('active');
+    lv.style.background='rgba(220,50,50,.05)';
+    scrollToLed();
+  } else if(state==='critical'){
+    g.className='led-bulb on-green';
+    y.className='led-bulb on-yellow';
+    r.className='led-bulb on-red';
+    bz.classList.add('active');sw.classList.add('active');
+    lv.style.background='rgba(150,0,220,.07)';
+    scrollToLed();
+  }
+}
+function scrollToLed(){
+  document.getElementById('schematic-section').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ════════════════════════════════════════════════
+   CODE TABS
+════════════════════════════════════════════════ */
+function switchTab(el,id){
+  document.querySelectorAll('.code-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.code-pane').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+
+/* ════════════════════════════════════════════════
+   COPY CODE
+════════════════════════════════════════════════ */
+function copyFirmware(){
+  const raw=`#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int mq2Pin   = A0;
+const int dustPin  = A1;
+const int ledPower = 2;
+const int ledVerde    = 3;
+const int ledAmarillo = 4;
+const int ledRojo     = 5;
+const int buzzer      = 8;
+
+int baseGas   = 0;
+int basePolvo = 0;
+
+const int DIF_MAX_GAS   = 120;
+const int DIF_MAX_POLVO = 150;
+const int UMBRAL_BAJO   = 30;
+const int UMBRAL_MEDIO  = 60;
+const int UMBRAL_ALTO   = 100;
+
+void setup() {
+  Serial.begin(9600);
+  lcd.init(); lcd.backlight();
+  pinMode(ledPower, OUTPUT); pinMode(buzzer, OUTPUT);
+  pinMode(ledVerde, OUTPUT); pinMode(ledAmarillo, OUTPUT); pinMode(ledRojo, OUTPUT);
+  digitalWrite(ledPower, HIGH);
+  lcd.setCursor(0, 0); lcd.print("Calibrando...");
+  long sumGas = 0, sumPolvo = 0;
+  for (int i = 0; i < 30; i++) {
+    sumGas += analogRead(mq2Pin);
+    digitalWrite(ledPower, LOW);
+    delayMicroseconds(280);
+    sumPolvo += analogRead(dustPin);
+    digitalWrite(ledPower, HIGH);
+    delay(200);
+  }
+  baseGas = sumGas / 30; basePolvo = sumPolvo / 30;
+  delay(6000);
+}
+
+int leerPolvo() {
+  digitalWrite(ledPower, LOW);
+  delayMicroseconds(280);
+  int valor = analogRead(dustPin);
+  delayMicroseconds(40);
+  digitalWrite(ledPower, HIGH);
+  delayMicroseconds(9680);
+  return valor;
+}
+
+void loop() {
+  int gas = analogRead(mq2Pin);
+  int polvo = leerPolvo();
+  int difGasReal = max(0, gas - baseGas);
+  int difPolvoReal = max(0, polvo - basePolvo);
+  float gasPercent = (difGasReal * 100.0) / DIF_MAX_GAS;
+  float polvoPercent = (difPolvoReal * 100.0) / DIF_MAX_POLVO;
+  lcd.clear(); lcd.setCursor(0, 0);
+  lcd.print("G:"); lcd.print((int)gasPercent);
+  lcd.print("% P:"); lcd.print((int)polvoPercent); lcd.print("%");
+  digitalWrite(ledVerde, LOW); digitalWrite(ledAmarillo, LOW);
+  digitalWrite(ledRojo, LOW); noTone(buzzer);
+  if (gasPercent < UMBRAL_BAJO && polvoPercent < UMBRAL_BAJO) {
+    lcd.setCursor(0,1); lcd.print("Aire limpio");
+    digitalWrite(ledVerde, HIGH);
+  } else if (gasPercent < UMBRAL_MEDIO && polvoPercent < UMBRAL_MEDIO) {
+    lcd.setCursor(0,1); lcd.print("Alerta media");
+    digitalWrite(ledAmarillo, HIGH);
+  } else if (gasPercent <= UMBRAL_ALTO && polvoPercent <= UMBRAL_ALTO) {
+    lcd.setCursor(0,1); lcd.print("PELIGRO");
+    digitalWrite(ledRojo, HIGH); tone(buzzer, 1200);
+  } else {
+    lcd.setCursor(0,1); lcd.print("CRITICO /EVACUAR");
+    digitalWrite(ledVerde, HIGH); digitalWrite(ledAmarillo, HIGH);
+    digitalWrite(ledRojo, HIGH); tone(buzzer, 2000);
+  }
+  delay(1000);
+}`;
+  navigator.clipboard.writeText(raw).then(()=>{
+    const btn=document.getElementById('copyFwBtn');
+    btn.textContent='✅ Copiado!';
+    btn.style.color='#4de87a';
+    setTimeout(()=>{btn.textContent='📋 Copiar código';btn.style.color='';},2500);
+  });
+}
+</script>
+</body>
+</html>
